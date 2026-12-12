@@ -72,3 +72,13 @@ test('PE5502 is silent for unknown units and missing max', () => {
     assert.deepStrictEqual(check(PE5502, config({ pollIntervalMin: { type: 'number', max: 1e12 } })), []);
     assert.deepStrictEqual(check(PE5502, config({ pollIntervalSec: { type: 'number' } })), []);
 });
+
+test('PE5502 only takes a unit token at a word boundary', () => {
+    for (const attr of ['pollTerms', 'refreshItems', 'delaypersec', 'timeoutms']) {
+        assert.deepStrictEqual(check(PE5502, config({ [attr]: { type: 'number', max: 1e15 } })), [], attr);
+    }
+    for (const attr of ['pollIntervalMs', 'poll_interval_s', 'refreshMinutes', 'timeout_h']) {
+        assert.strictEqual(check(PE5502, config({ [attr]: { type: 'number', max: 1e15 } })).length, 1, attr);
+    }
+    assert.deepStrictEqual(check(PE5502, config({ pollIntervalMin: { type: 'number', max: 1e15 } })), []);
+});
