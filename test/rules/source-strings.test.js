@@ -66,3 +66,27 @@ test('PW5113 ignores other adapters, i18n and words.js, and unknown names', () =
     assert.deepStrictEqual(check(PW5113, files), []);
     assert.deepStrictEqual(check(PW5113, { 'main.js': "'demo.0'" }), []);
 });
+
+test('PW5110 reports every form that disables TLS through the environment', () => {
+    const forms = [
+        "process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';",
+        "process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = 0;",
+        "const e = { NODE_TLS_REJECT_UNAUTHORIZED: '0' };",
+        'const e = { \'NODE_TLS_REJECT_UNAUTHORIZED\': "0" };',
+    ];
+    for (const form of forms) {
+        assert.strictEqual(check(PW5110, adapter({ 'main.js': `${form}\n` })).length, 1, form);
+    }
+});
+
+test('PW5110 accepts environment uses that keep TLS validation on', () => {
+    const ok = [
+        "process.env.NODE_TLS_REJECT_UNAUTHORIZED = '1';",
+        'delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;',
+        "if (process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0') {}",
+        "// process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';",
+    ];
+    for (const line of ok) {
+        assert.deepStrictEqual(check(PW5110, adapter({ 'main.js': `${line}\n` })), [], line);
+    }
+});
