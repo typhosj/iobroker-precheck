@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const { adapter, check, makeRepo } = require('../helpers.js');
 const { intervalFields } = require('../../lib/jsonconfig.js');
 const PW5501 = require('../../lib/rules/PW5501.js');
-const PE5502 = require('../../lib/rules/PE5502.js');
+const PW5502 = require('../../lib/rules/PW5502.js');
 
 const config = items => adapter({ 'admin/jsonConfig.json': { type: 'panel', items } });
 
@@ -103,34 +103,38 @@ test('PW5501 accepts bounded fields and ignores other names and types', () => {
     assert.deepStrictEqual(check(PW5501, adapter()), []);
 });
 
-test('PE5502 reports a maximum above the timer limit when the unit is known', () => {
-    assert.deepStrictEqual(check(PE5502, config({ pollIntervalSec: { type: 'number', min: 1, max: 2147483 } })), []);
-    const over = check(PE5502, config({ pollIntervalSec: { type: 'number', min: 1, max: 2147484 } }));
+test('PW5502 reports a maximum above the timer limit when the unit is known', () => {
+    assert.deepStrictEqual(check(PW5502, config({ pollIntervalSec: { type: 'number', min: 1, max: 2147483 } })), []);
+    const over = check(PW5502, config({ pollIntervalSec: { type: 'number', min: 1, max: 2147484 } }));
     assert.strictEqual(over.length, 1);
     assert.match(over[0].message, /allows up to 2147484 seconds \(2147484000 ms\)/);
-    assert.deepStrictEqual(check(PE5502, config({ intervalMinutes: { type: 'number', max: 35791 } })), []);
-    assert.strictEqual(check(PE5502, config({ intervalMinutes: { type: 'number', max: 35792 } })).length, 1);
-    assert.strictEqual(check(PE5502, config({ timeoutMs: { type: 'number', max: 2147483648 } })).length, 1);
-    assert.strictEqual(check(PE5502, config({ refresh_h: { type: 'number', max: 596 } })).length, 0);
-    assert.strictEqual(check(PE5502, config({ refresh_h: { type: 'number', max: 597 } })).length, 1);
-    assert.deepStrictEqual(check(PE5502, config({ pollSeconds: { type: 'number', max: 2147483 } })), []);
-    assert.strictEqual(check(PE5502, config({ pollSeconds: { type: 'number', max: 2147484 } })).length, 1);
-    assert.deepStrictEqual(check(PE5502, config({ poll_s: { type: 'number', max: 2147483 } })), []);
-    assert.strictEqual(check(PE5502, config({ poll_s: { type: 'number', max: 2147484 } })).length, 1);
+    assert.deepStrictEqual(check(PW5502, config({ intervalMinutes: { type: 'number', max: 35791 } })), []);
+    assert.strictEqual(check(PW5502, config({ intervalMinutes: { type: 'number', max: 35792 } })).length, 1);
+    assert.strictEqual(check(PW5502, config({ timeoutMs: { type: 'number', max: 2147483648 } })).length, 1);
+    assert.strictEqual(check(PW5502, config({ refresh_h: { type: 'number', max: 596 } })).length, 0);
+    assert.strictEqual(check(PW5502, config({ refresh_h: { type: 'number', max: 597 } })).length, 1);
+    assert.deepStrictEqual(check(PW5502, config({ pollSeconds: { type: 'number', max: 2147483 } })), []);
+    assert.strictEqual(check(PW5502, config({ pollSeconds: { type: 'number', max: 2147484 } })).length, 1);
+    assert.deepStrictEqual(check(PW5502, config({ poll_s: { type: 'number', max: 2147483 } })), []);
+    assert.strictEqual(check(PW5502, config({ poll_s: { type: 'number', max: 2147484 } })).length, 1);
 });
 
-test('PE5502 is silent for unknown units and missing max', () => {
-    assert.deepStrictEqual(check(PE5502, config({ pollInterval: { type: 'number', max: 1e12 } })), []);
-    assert.deepStrictEqual(check(PE5502, config({ pollIntervalMin: { type: 'number', max: 1e12 } })), []);
-    assert.deepStrictEqual(check(PE5502, config({ pollIntervalSec: { type: 'number' } })), []);
+test('PW5502 is silent for unknown units and missing max', () => {
+    assert.deepStrictEqual(check(PW5502, config({ pollInterval: { type: 'number', max: 1e12 } })), []);
+    assert.deepStrictEqual(check(PW5502, config({ pollIntervalMin: { type: 'number', max: 1e12 } })), []);
+    assert.deepStrictEqual(check(PW5502, config({ pollIntervalSec: { type: 'number' } })), []);
 });
 
-test('PE5502 only takes a unit token at a word boundary', () => {
+test('PW5502 only takes a unit token at a word boundary', () => {
     for (const attr of ['pollTerms', 'refreshItems', 'delaypersec', 'timeoutms']) {
-        assert.deepStrictEqual(check(PE5502, config({ [attr]: { type: 'number', max: 1e15 } })), [], attr);
+        assert.deepStrictEqual(check(PW5502, config({ [attr]: { type: 'number', max: 1e15 } })), [], attr);
     }
     for (const attr of ['pollIntervalMs', 'poll_interval_s', 'refreshMinutes', 'timeout_h']) {
-        assert.strictEqual(check(PE5502, config({ [attr]: { type: 'number', max: 1e15 } })).length, 1, attr);
+        assert.strictEqual(check(PW5502, config({ [attr]: { type: 'number', max: 1e15 } })).length, 1, attr);
     }
-    assert.deepStrictEqual(check(PE5502, config({ pollIntervalMin: { type: 'number', max: 1e15 } })), []);
+    assert.deepStrictEqual(check(PW5502, config({ pollIntervalMin: { type: 'number', max: 1e15 } })), []);
+});
+
+test('PW5502 is a warning, it can flag a correct field', () => {
+    assert.strictEqual(PW5502.code, 'PW5502');
 });

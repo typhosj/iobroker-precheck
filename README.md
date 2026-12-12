@@ -59,7 +59,7 @@ Codes: `PE` error, `PW` warning, `PS` suggestion. The digits follow RepoChecker'
 | PW5112 | Fixed path into the ioBroker installation (`/opt/iobroker`) or `sudo`             |
 | PW5113 | Hardcoded own instance (`<adapter>.0`)                                            |
 | PW5501 | jsonConfig interval/timeout field without `min`/`max`                             |
-| PE5502 | jsonConfig interval maximum above the Node.js timer limit                         |
+| PW5502 | jsonConfig interval maximum above the Node.js timer limit                         |
 | PW6001 | Install instructions (GitHub, npm) in `README-*.md`, `README.*.md` or `docs/`     |
 | PW7001 | Author name differs between package.json, io-package.json, LICENSE and README     |
 | PW9001 | Stray files (`*.bak`, `README.html`, `=1.2.3` …)                                  |
