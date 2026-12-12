@@ -1,0 +1,39 @@
+name: iobroker-precheck
+description: Unofficial pre-check for ioBroker adapters - the official RepoChecker plus fixed rules for findings reviewers raise.
+branding:
+    icon: check-circle
+    color: blue
+inputs:
+    path:
+        description: Folder of the adapter, relative to the workspace
+        default: '.'
+    fail-on:
+        description: Fail the step on "error", "warning" or "never"
+        default: error
+    official:
+        description: Also run the official RepoChecker ("true" or "false")
+        default: 'true'
+    github-token:
+        description: Token for the GitHub API calls of the official checker
+        default: ${{ github.token }}
+runs:
+    using: composite
+    steps:
+        - uses: actions/setup-node@v7
+          with:
+              node-version: 24
+        - name: Install iobroker-precheck
+          shell: bash
+          working-directory: ${{ github.action_path }}
+          run: npm ci --omit=dev --no-audit --no-fund
+        - name: Run iobroker-precheck
+          shell: bash
+          env:
+              INPUT_PATH: ${{ inputs.path }}
+              INPUT_FAIL_ON: ${{ inputs.fail-on }}
+              INPUT_OFFICIAL: ${{ inputs.official }}
+              GITHUB_TOKEN: ${{ inputs.github-token }}
+          run: |
+              args=("$INPUT_PATH" --fail-on "$INPUT_FAIL_ON")
+              if [ "$INPUT_OFFICIAL" = "false" ]; then args+=(--no-official); fi
+              node "$GITHUB_ACTION_PATH/bin/iobroker-precheck.js" "${args[@]}"

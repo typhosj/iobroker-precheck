@@ -75,3 +75,11 @@ test('exit code 1 on a failed official run, 0 with --fail-on never', () => {
     assert.match(failed.stdout, /official checker failed/);
     assert.strictEqual(cli([dir, '--fail-on', 'never'], env).status, 0);
 });
+
+test('in GitHub Actions the annotation path is relative to the workspace', () => {
+    const workspace = writeFiles({});
+    const dir = path.join(workspace, 'sub', 'fixture');
+    fs.cpSync(path.join(__dirname, 'action-fixture'), dir, { recursive: true });
+    const run = cli([dir, '--no-official'], { GITHUB_ACTIONS: 'true', GITHUB_WORKSPACE: workspace });
+    assert.match(run.stdout, /^::\w+ [^\n]*file=sub\/fixture\/notes\.bak/m);
+});

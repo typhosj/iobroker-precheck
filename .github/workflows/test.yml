@@ -1,0 +1,44 @@
+name: Test
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    test:
+        runs-on: ubuntu-latest
+        strategy:
+            matrix:
+                node-version: [22, 24]
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: ${{ matrix.node-version }}
+                  cache: npm
+            - run: npm ci
+            - run: npm run lint
+            - run: npm run typecheck
+            - run: npm test
+
+    action:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - name: Run the action on a fixture with a stray file
+              id: precheck
+              uses: ./
+              continue-on-error: true
+              with:
+                  path: test/action-fixture
+                  official: 'false'
+                  fail-on: warning
+            - name: The action must have failed on the stray file
+              if: steps.precheck.outcome != 'failure'
+              run: |
+                  echo "Expected the action to fail on PW9001 for notes.bak"
+                  exit 1
