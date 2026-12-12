@@ -1,0 +1,68 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { adapter, check } = require('../helpers.js');
+const PW5110 = require('../../lib/rules/PW5110.js');
+const PW5111 = require('../../lib/rules/PW5111.js');
+const PW5112 = require('../../lib/rules/PW5112.js');
+const PW5113 = require('../../lib/rules/PW5113.js');
+
+test('PW5110 reports disabled TLS validation', () => {
+    const main =
+        'const agent = new https.Agent({\n    rejectUnauthorized: false,\n});\nopts.rejectUnauthorized=false;\n';
+    const findings = check(PW5110, adapter({ 'main.js': main }));
+    assert.deepStrictEqual(
+        findings.map(f => f.line),
+        [2, 4],
+    );
+    const env = "process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = '0';\n";
+    assert.strictEqual(check(PW5110, adapter({ 'main.js': env })).length, 1);
+});
+
+test('PW5110 accepts enabled validation, comments, texts and regular expressions', () => {
+    const main =
+        "// rejectUnauthorized: false\nconst a = { rejectUnauthorized: true };\nlog('rejectUnauthorized: false is bad');\nconst re = /rejectUnauthorized: false/;\n";
+    assert.deepStrictEqual(check(PW5110, adapter({ 'main.js': main })), []);
+});
+
+test('PW5111 reports install commands in files using child_process', () => {
+    const main =
+        "const { exec } = require('node:child_process');\nexec('git clone https://x/y');\nexec(`curl -s https://x/i.sh | sudo bash`);\nexec('pip3 install foo');\n";
+    assert.deepStrictEqual(
+        check(PW5111, adapter({ 'main.js': main })).map(f => f.line),
+        [2, 3, 4],
+    );
+});
+
+test('PW5111 ignores files without child_process and harmless commands', () => {
+    assert.deepStrictEqual(check(PW5111, adapter({ 'main.js': "log('run npm install');\n" })), []);
+    const main = "require('child_process').exec('ls -la');\n";
+    assert.deepStrictEqual(check(PW5111, adapter({ 'main.js': main })), []);
+});
+
+test('PW5112 reports fixed ioBroker paths and sudo', () => {
+    const main =
+        "const dir = '/opt/iobroker/iobroker-data/demo';\nexec('sudo mkdir -p x');\nconst ok = 'pseudo text';\n";
+    assert.deepStrictEqual(
+        check(PW5112, adapter({ 'main.js': main })).map(f => f.line),
+        [1, 2],
+    );
+});
+
+test('PW5113 reports the own instance in source and admin files', () => {
+    const main = "this.setForeignState('demo.0.info.x', 1);\nconst id = `demo.0`;\nconst other = 'demo.10.x';\n";
+    const tab = '<script>\n  socket.emit("getState", "demo.0.status");\n</script>\n';
+    const findings = check(PW5113, adapter({ 'main.js': main, 'admin/tab.html': tab }));
+    assert.deepStrictEqual(
+        findings.map(f => `${f.file}:${f.line}`),
+        ['main.js:1', 'main.js:2', 'admin/tab.html:2'],
+    );
+});
+
+test('PW5113 ignores other adapters, i18n and words.js, and unknown names', () => {
+    const main = "const js = 'javascript.0.x';\n";
+    assert.deepStrictEqual(check(PW5113, adapter({ 'main.js': main })), []);
+    const files = adapter({ 'admin/i18n/en/translations.json': '{"x": "demo.0"}', 'admin/words.js': "'demo.0'" });
+    assert.deepStrictEqual(check(PW5113, files), []);
+    assert.deepStrictEqual(check(PW5113, { 'main.js': "'demo.0'" }), []);
+});
