@@ -31,6 +31,54 @@ test('intervalFields finds number items by key and by attr, with line numbers', 
     );
 });
 
+test('intervalFields reports fields with the same attribute at their own lines', () => {
+    const text = [
+        '{',
+        '    "type": "tabs",',
+        '    "items": {',
+        '        "tab1": { "type": "panel", "items": {',
+        '            "reminderInterval": { "type": "number", "min": 1, "max": 60 }',
+        '        } },',
+        '        "tab2": { "type": "panel", "items": {',
+        '            "reminderInterval": { "type": "number", "min": 1, "max": 60 },',
+        '            "list": { "type": "table", "items": [',
+        '                { "attr": "pollMs", "type": "number" },',
+        '                { "attr": "pollMs", "type": "number" }',
+        '            ] }',
+        '        } }',
+        '    }',
+        '}',
+    ].join('\n');
+    const repo = makeRepo(adapter({ 'admin/jsonConfig.json': text }));
+    assert.deepStrictEqual(
+        intervalFields(repo).map(f => [f.attr, f.line]),
+        [
+            ['reminderInterval', 5],
+            ['reminderInterval', 8],
+            ['pollMs', 10],
+            ['pollMs', 11],
+        ],
+    );
+});
+
+test('intervalFields does not take a longer name or a label text for the attribute', () => {
+    const text = [
+        '{',
+        '    "type": "panel",',
+        '    "items": {',
+        '        "socket_timeout": { "type": "text" },',
+        '        "host": { "type": "text", "label": "timeout: see below" },',
+        '        "timeout": { "type": "number", "min": 1, "max": 60 }',
+        '    }',
+        '}',
+    ].join('\n');
+    const repo = makeRepo(adapter({ 'admin/jsonConfig.json': text }));
+    assert.deepStrictEqual(
+        intervalFields(repo).map(f => [f.attr, f.line]),
+        [['timeout', 6]],
+    );
+});
+
 test('intervalFields reads JSON5 and skips invalid files', () => {
     const json5 = "{ type: 'panel', items: { // comment\n refreshDelay: { type: 'number', }, }, }";
     const repo = makeRepo(adapter({ 'admin/jsonConfig.json5': json5, 'admin/jsonCustom.json': '{ broken' }));
@@ -65,6 +113,10 @@ test('PE5502 reports a maximum above the timer limit when the unit is known', ()
     assert.strictEqual(check(PE5502, config({ timeoutMs: { type: 'number', max: 2147483648 } })).length, 1);
     assert.strictEqual(check(PE5502, config({ refresh_h: { type: 'number', max: 596 } })).length, 0);
     assert.strictEqual(check(PE5502, config({ refresh_h: { type: 'number', max: 597 } })).length, 1);
+    assert.deepStrictEqual(check(PE5502, config({ pollSeconds: { type: 'number', max: 2147483 } })), []);
+    assert.strictEqual(check(PE5502, config({ pollSeconds: { type: 'number', max: 2147484 } })).length, 1);
+    assert.deepStrictEqual(check(PE5502, config({ poll_s: { type: 'number', max: 2147483 } })), []);
+    assert.strictEqual(check(PE5502, config({ poll_s: { type: 'number', max: 2147484 } })).length, 1);
 });
 
 test('PE5502 is silent for unknown units and missing max', () => {
