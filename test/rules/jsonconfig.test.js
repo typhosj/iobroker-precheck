@@ -1,0 +1,74 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { adapter, check, makeRepo } = require('../helpers.js');
+const { intervalFields } = require('../../lib/jsonconfig.js');
+const PW5501 = require('../../lib/rules/PW5501.js');
+const PE5502 = require('../../lib/rules/PE5502.js');
+
+const config = items => adapter({ 'admin/jsonConfig.json': { type: 'panel', items } });
+
+test('intervalFields finds number items by key and by attr, with line numbers', () => {
+    const repo = makeRepo(
+        adapter({
+            'admin/jsonConfig.json': {
+                type: 'panel',
+                items: {
+                    pollInterval: { type: 'number', min: 1, max: 60 },
+                    host: { type: 'text' },
+                    devices: { type: 'table', items: [{ attr: 'timeoutMs', type: 'number' }] },
+                },
+            },
+        }),
+    );
+    const fields = intervalFields(repo);
+    assert.deepStrictEqual(
+        fields.map(f => [f.attr, f.line]),
+        [
+            ['pollInterval', 4],
+            ['timeoutMs', 16],
+        ],
+    );
+});
+
+test('intervalFields reads JSON5 and skips invalid files', () => {
+    const json5 = "{ type: 'panel', items: { // comment\n refreshDelay: { type: 'number', }, }, }";
+    const repo = makeRepo(adapter({ 'admin/jsonConfig.json5': json5, 'admin/jsonCustom.json': '{ broken' }));
+    assert.deepStrictEqual(
+        intervalFields(repo).map(f => [f.file, f.attr, f.line]),
+        [['admin/jsonConfig.json5', 'refreshDelay', 2]],
+    );
+});
+
+test('PW5501 reports missing min or max', () => {
+    const findings = check(PW5501, config({ pollInterval: { type: 'number', min: 10 } }));
+    assert.strictEqual(findings.length, 1);
+    assert.strictEqual(findings[0].file, 'admin/jsonConfig.json');
+    assert.match(findings[0].message, /"pollInterval" has no max/);
+    assert.match(check(PW5501, config({ pollInterval: { type: 'number' } }))[0].message, /no min and max/);
+});
+
+test('PW5501 accepts bounded fields and ignores other names and types', () => {
+    assert.deepStrictEqual(check(PW5501, config({ pollInterval: { type: 'number', min: 10, max: 3600 } })), []);
+    assert.deepStrictEqual(check(PW5501, config({ port: { type: 'number' } })), []);
+    assert.deepStrictEqual(check(PW5501, config({ pollInterval: { type: 'text' } })), []);
+    assert.deepStrictEqual(check(PW5501, adapter()), []);
+});
+
+test('PE5502 reports a maximum above the timer limit when the unit is known', () => {
+    assert.deepStrictEqual(check(PE5502, config({ pollIntervalSec: { type: 'number', min: 1, max: 2147483 } })), []);
+    const over = check(PE5502, config({ pollIntervalSec: { type: 'number', min: 1, max: 2147484 } }));
+    assert.strictEqual(over.length, 1);
+    assert.match(over[0].message, /allows up to 2147484 seconds \(2147484000 ms\)/);
+    assert.deepStrictEqual(check(PE5502, config({ intervalMinutes: { type: 'number', max: 35791 } })), []);
+    assert.strictEqual(check(PE5502, config({ intervalMinutes: { type: 'number', max: 35792 } })).length, 1);
+    assert.strictEqual(check(PE5502, config({ timeoutMs: { type: 'number', max: 2147483648 } })).length, 1);
+    assert.strictEqual(check(PE5502, config({ refresh_h: { type: 'number', max: 596 } })).length, 0);
+    assert.strictEqual(check(PE5502, config({ refresh_h: { type: 'number', max: 597 } })).length, 1);
+});
+
+test('PE5502 is silent for unknown units and missing max', () => {
+    assert.deepStrictEqual(check(PE5502, config({ pollInterval: { type: 'number', max: 1e12 } })), []);
+    assert.deepStrictEqual(check(PE5502, config({ pollIntervalMin: { type: 'number', max: 1e12 } })), []);
+    assert.deepStrictEqual(check(PE5502, config({ pollIntervalSec: { type: 'number' } })), []);
+});
