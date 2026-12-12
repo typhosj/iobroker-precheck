@@ -1,0 +1,103 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { makeRepo, writeFiles, adapter } = require('./helpers.js');
+const { severityOf, sortFindings } = require('../lib/findings.js');
+const { loadRules, runRules, dropSuperseded, exitCode } = require('../lib/run.js');
+
+const rule = (code, check, supersededBy = []) => ({ code, title: code, supersededBy, check });
+
+test('severity comes from the code letter', () => {
+    assert.strictEqual(severityOf('PE1001'), 'error');
+    assert.strictEqual(severityOf('PW5101'), 'warning');
+    assert.strictEqual(severityOf('PS1003'), 'suggestion');
+    assert.strictEqual(severityOf('E6013'), 'error');
+    assert.strictEqual(severityOf('S0052'), 'suggestion');
+    assert.strictEqual(severityOf(''), 'warning');
+});
+
+test('findings are sorted by code, file, line and message without locale', () => {
+    /** @type {import('../lib/findings.js').Finding[]} */
+    const list = [
+        { code: 'PW2', severity: 'warning', message: 'b', file: 'a.js', line: 3 },
+        { code: 'PW2', severity: 'warning', message: 'a', file: 'a.js', line: 3 },
+        { code: 'PW2', severity: 'warning', message: 'x', file: 'a.js', line: 1 },
+        { code: 'PE1', severity: 'error', message: 'x', file: 'Z.js' },
+        { code: 'PE1', severity: 'error', message: 'x', file: 'a.js' },
+    ];
+    assert.deepStrictEqual(
+        sortFindings(list).map(f => `${f.code} ${f.file}:${f.line || 0} ${f.message}`),
+        ['PE1 Z.js:0 x', 'PE1 a.js:0 x', 'PW2 a.js:1 x', 'PW2 a.js:3 a', 'PW2 a.js:3 b'],
+    );
+});
+
+test('runRules adds code and severity and keeps file and line only when set', () => {
+    const repo = makeRepo(adapter());
+    const findings = runRules(repo, [
+        rule('PW0002', () => [{ message: 'two', file: 'main.js', line: 4 }]),
+        rule('PS0001', () => [{ message: 'one' }]),
+    ]);
+    assert.deepStrictEqual(findings, [
+        { code: 'PS0001', severity: 'suggestion', message: 'one' },
+        { code: 'PW0002', severity: 'warning', message: 'two', file: 'main.js', line: 4 },
+    ]);
+});
+
+test('a throwing rule becomes PE9999 and does not stop the others', () => {
+    const repo = makeRepo(adapter());
+    const findings = runRules(repo, [
+        rule('PW0001', () => {
+            throw new Error('boom');
+        }),
+        rule('PW0002', () => [{ message: 'still here' }]),
+    ]);
+    assert.deepStrictEqual(
+        findings.map(f => f.code),
+        ['PE9999', 'PW0002'],
+    );
+    assert.match(findings[0].message, /PW0001 failed: boom/);
+});
+
+test('dropSuperseded silences rules whose official code was reported', () => {
+    const rules = [rule('PW0001', () => [], ['E6013']), rule('PW0002', () => [])];
+    /** @type {import('../lib/findings.js').Finding[]} */
+    const findings = [
+        { code: 'PW0001', severity: 'warning', message: 'a' },
+        { code: 'PW0002', severity: 'warning', message: 'b' },
+    ];
+    assert.deepStrictEqual(
+        dropSuperseded(findings, rules, new Set(['E6013'])).map(f => f.code),
+        ['PW0002'],
+    );
+    assert.strictEqual(dropSuperseded(findings, rules, new Set()).length, 2);
+});
+
+test('exitCode', () => {
+    /** @type {import('../lib/findings.js').Finding[]} */
+    const w = [{ code: 'PW1', severity: 'warning', message: '' }];
+    /** @type {import('../lib/findings.js').Finding[]} */
+    const e = [{ code: 'PE1', severity: 'error', message: '' }];
+    /** @type {import('../lib/findings.js').Finding[]} */
+    const s = [{ code: 'PS1', severity: 'suggestion', message: '' }];
+    assert.strictEqual(exitCode([], false, 'error'), 0);
+    assert.strictEqual(exitCode(w, false, 'error'), 0);
+    assert.strictEqual(exitCode(w, false, 'warning'), 1);
+    assert.strictEqual(exitCode(s, false, 'warning'), 0);
+    assert.strictEqual(exitCode(e, false, 'error'), 1);
+    assert.strictEqual(exitCode(e, false, 'never'), 0);
+    assert.strictEqual(exitCode([], true, 'error'), 1);
+    assert.strictEqual(exitCode([], true, 'never'), 0);
+});
+
+test('loadRules takes only rule files, sorted, and copes with a missing folder', () => {
+    const dir = writeFiles({
+        'PW0002.js': "module.exports = { code: 'PW0002', title: '', supersededBy: [], check: () => [] };",
+        'PE0001.js': "module.exports = { code: 'PE0001', title: '', supersededBy: [], check: () => [] };",
+        'helper.js': 'module.exports = {};',
+    });
+    assert.deepStrictEqual(
+        loadRules(dir).map(r => r.code),
+        ['PE0001', 'PW0002'],
+    );
+    assert.deepStrictEqual(loadRules(`${dir}/missing`), []);
+});
