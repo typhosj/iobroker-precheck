@@ -79,7 +79,8 @@ async function main(argv) {
     });
 
     const inActions = process.env.GITHUB_ACTIONS === 'true';
-    if (inActions && result.official && result.official.log.length) {
+    // With --json stdout must stay pure JSON, so no workflow commands there.
+    if (inActions && !values.json && result.official && result.official.log.length) {
         process.stdout.write(
             `::group::Output of the official RepoChecker\n${result.official.log.join('\n')}\n::endgroup::\n`,
         );
@@ -96,7 +97,9 @@ async function main(argv) {
             .relative(process.env.GITHUB_WORKSPACE || dir, dir)
             .split(path.sep)
             .join('/');
-        process.stdout.write(report.toAnnotations(result, prefix));
+        if (!values.json) {
+            process.stdout.write(report.toAnnotations(result, prefix));
+        }
         if (process.env.GITHUB_STEP_SUMMARY) {
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, report.toMarkdown(result));
         }

@@ -57,3 +57,21 @@ test('in GitHub Actions the summary file gets the Markdown report', () => {
     assert.strictEqual(run.status, 0, run.stderr);
     assert.match(fs.readFileSync(summaryFile, 'utf8'), /## iobroker-precheck/);
 });
+
+test('with --json in GitHub Actions stdout is pure JSON', () => {
+    const dir = writeFiles(adapter());
+    const run = cli([dir, '--no-official', '--json'], { GITHUB_ACTIONS: 'true', GITHUB_WORKSPACE: dir });
+    assert.strictEqual(run.status, 0, run.stderr);
+    assert.doesNotThrow(() => JSON.parse(run.stdout));
+});
+
+// Known limit: no rule exists yet, so exit code 1 is covered through the failed official run
+// (no remote can be determined, so no network is used).
+test('exit code 1 on a failed official run, 0 with --fail-on never', () => {
+    const dir = writeFiles(adapter());
+    const env = { GITHUB_REPOSITORY: '' };
+    const failed = cli([dir], env);
+    assert.strictEqual(failed.status, 1, failed.stdout + failed.stderr);
+    assert.match(failed.stdout, /official checker failed/);
+    assert.strictEqual(cli([dir, '--fail-on', 'never'], env).status, 0);
+});
