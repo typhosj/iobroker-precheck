@@ -87,3 +87,13 @@ test('PS1003 reports an unused second icon format', () => {
     assert.deepStrictEqual(check(PS1003, withIcon('demo.svg', { 'admin/demo.svg': SVG })), []);
     assert.deepStrictEqual(check(PS1003, withIcon('other.svg', { 'admin/demo.svg': SVG, 'admin/demo.png': PNG })), []);
 });
+
+test('PE1002 accepts an SVG with a long leading comment and a UTF-16 SVG', () => {
+    const long = `<?xml version="1.0"?>\n<!-- ${'x'.repeat(5000)} -->\n<svg xmlns="http://www.w3.org/2000/svg"></svg>`;
+    assert.deepStrictEqual(check(PE1002, withIcon('demo.svg', { 'admin/demo.svg': long })), []);
+    const le = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(SVG, 'utf16le')]);
+    assert.deepStrictEqual(check(PE1002, withIcon('demo.svg', { 'admin/demo.svg': le })), []);
+    const be = Buffer.concat([Buffer.from([0xfe, 0xff]), Buffer.from(SVG, 'utf16le').swap16()]);
+    assert.deepStrictEqual(check(PE1002, withIcon('demo.svg', { 'admin/demo.svg': be })), []);
+    assert.strictEqual(check(PE1002, withIcon('demo.svg', { 'admin/demo.svg': 'hello' })).length, 1);
+});
