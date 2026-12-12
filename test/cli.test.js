@@ -83,3 +83,15 @@ test('in GitHub Actions the annotation path is relative to the workspace', () =>
     const run = cli([dir, '--no-official'], { GITHUB_ACTIONS: 'true', GITHUB_WORKSPACE: workspace });
     assert.match(run.stdout, /^::\w+ [^\n]*file=sub\/fixture\/notes\.bak/m);
 });
+
+test('in GitHub Actions a string literal with a line break cannot inject workflow commands', () => {
+    const dir = writeFiles(
+        adapter({ 'main.js': "'use strict';\nconst dir = '/opt/iobroker\\n::error file=main.js::spoofed';\n" }),
+    );
+    const run = cli([dir, '--no-official'], { GITHUB_ACTIONS: 'true', GITHUB_WORKSPACE: dir });
+    assert.doesNotMatch(run.stdout, /^::error file=main\.js::spoofed/m);
+    // the report is printed with workflow commands switched off, the real annotations after it
+    const m = /^::stop-commands::([0-9a-f-]{36})\n[\s\S]*?^::\1::\n([\s\S]*)$/m.exec(run.stdout);
+    assert.ok(m, run.stdout);
+    assert.match(m[2], /^::warning file=main\.js,line=2,title=PW5112::/m);
+});

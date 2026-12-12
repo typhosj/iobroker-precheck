@@ -101,3 +101,20 @@ test('loadRules takes only rule files, sorted, and copes with a missing folder',
     );
     assert.deepStrictEqual(loadRules(`${dir}/missing`), []);
 });
+
+test('runRules puts every message on one line', () => {
+    const repo = makeRepo(adapter());
+    const findings = runRules(repo, [
+        rule('PW0001', () => [{ message: 'a\n::error file=x::spoofed\r\n  b' }]),
+        rule('PW0002', () => {
+            throw new Error('first\nsecond');
+        }),
+    ]);
+    assert.deepStrictEqual(
+        findings.map(f => f.message),
+        [
+            'Rule PW0002 failed: first second. Please report this as a bug of iobroker-precheck.',
+            'a ::error file=x::spoofed b',
+        ],
+    );
+});

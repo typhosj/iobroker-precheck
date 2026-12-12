@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 'use strict';
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
@@ -79,18 +80,22 @@ async function main(argv) {
     });
 
     const inActions = process.env.GITHUB_ACTIONS === 'true';
-    // With --json stdout must stay pure JSON, so no workflow commands there.
+    // In GitHub Actions, text that quotes repository content is printed with workflow commands
+    // switched off, so a line in it cannot pose as a command. With --json stdout must stay pure
+    // JSON, so no workflow commands there.
+    const token = crypto.randomUUID();
+    const quoted = text => (inActions ? report.withoutCommands(text, token) : text);
     if (inActions && !values.json && result.official && result.official.log.length) {
         process.stdout.write(
-            `::group::Output of the official RepoChecker\n${result.official.log.join('\n')}\n::endgroup::\n`,
+            `::group::Output of the official RepoChecker\n${quoted(result.official.log.join('\n'))}::endgroup::\n`,
         );
     }
     if (values.json) {
         process.stdout.write(report.toJson(result));
     } else if (values.markdown) {
-        process.stdout.write(report.toMarkdown(result));
+        process.stdout.write(quoted(report.toMarkdown(result)));
     } else {
-        process.stdout.write(report.toText(result));
+        process.stdout.write(quoted(report.toText(result)));
     }
     if (inActions) {
         const prefix = path

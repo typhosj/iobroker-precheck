@@ -142,3 +142,16 @@ test('resolveTarget and gitState read a local git checkout', { skip: !hasGit }, 
 test('gitState outside git is null', () => {
     assert.strictEqual(gitState(writeFiles({ a: 'b' })), null);
 });
+
+test('runOfficial puts every message on one line', async () => {
+    const result = await runOfficial({
+        url: 'u',
+        branch: null,
+        githubToken: '',
+        handler: stub({ result: 'OK', errors: ['[E6013] README\n::error file=x::spoofed'], warnings: ['a\r\nb'] }),
+    });
+    assert.deepStrictEqual(
+        result.findings.map(f => f.message),
+        ['a b', 'README ::error file=x::spoofed'],
+    );
+});

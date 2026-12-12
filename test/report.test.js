@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { toText, toJson, toMarkdown, toAnnotations } = require('../lib/report.js');
+const { toText, toJson, toMarkdown, toAnnotations, withoutCommands } = require('../lib/report.js');
 
 const result = (extra = {}) => ({
     version: '0.1.0',
@@ -68,4 +68,9 @@ test('annotations only for rule findings with a file, with path prefix and escap
             '::warning file=sub/dir/x.bak,title=PW9001::a|b%0Ac\n',
     );
     assert.strictEqual(toAnnotations(result({ findings: [] }), ''), '');
+});
+
+test('withoutCommands switches workflow commands off around a text', () => {
+    assert.strictEqual(withoutCommands('a\n::error::x', 'tok'), '::stop-commands::tok\na\n::error::x\n::tok::\n');
+    assert.strictEqual(withoutCommands('a\n', 'tok'), '::stop-commands::tok\na\n::tok::\n');
 });
