@@ -39,3 +39,17 @@ test('without a GitHub repository the official part fails with a hint', async ()
     assert.match(String(result.official.failed), /--repo/);
     assert.deepStrictEqual(result.official.findings, []);
 });
+
+test('the package links its repository and lib/rules holds only rule files', () => {
+    const pkg = require('../package.json');
+    assert.deepStrictEqual(pkg.repository, {
+        type: 'git',
+        url: 'git+https://github.com/typhosj/iobroker-precheck.git',
+    });
+    assert.deepStrictEqual(pkg.bugs, { url: 'https://github.com/typhosj/iobroker-precheck/issues' });
+    assert.strictEqual(pkg.homepage, 'https://github.com/typhosj/iobroker-precheck#readme');
+    const dir = require('node:path').join(__dirname, '..', 'lib', 'rules');
+    for (const file of require('node:fs').readdirSync(dir)) {
+        assert.match(file, /^P[EWS]\d{4}\.js$/);
+    }
+});

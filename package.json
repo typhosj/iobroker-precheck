@@ -4,6 +4,14 @@
     "description": "Unofficial pre-check for ioBroker adapters: the official RepoChecker plus fixed rules for findings reviewers raise in the repository PR.",
     "license": "MIT",
     "author": "typhosj",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/typhosj/iobroker-precheck.git"
+    },
+    "bugs": {
+        "url": "https://github.com/typhosj/iobroker-precheck/issues"
+    },
+    "homepage": "https://github.com/typhosj/iobroker-precheck#readme",
     "keywords": [
         "ioBroker",
         "adapter",
