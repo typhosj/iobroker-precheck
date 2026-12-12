@@ -1,8 +1,6 @@
 'use strict';
 // Guards code and lists copied from @iobroker/repochecker. When a test here fails, RepoChecker
 // changed the original: copy it again and update the expected value in this file.
-// sha and region are used by the tests added in later tasks.
-/* eslint-disable @typescript-eslint/no-unused-vars */
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -28,4 +26,18 @@ test('LANGUAGES equals allowedLanguages of RepoChecker lib/config.js', () => {
     const m = /const allowedLanguages = (\[[^\]]*\]);/.exec(read('lib/config.js'));
     assert.ok(m, 'allowedLanguages not found in lib/config.js');
     assert.deepStrictEqual(LANGUAGES, JSON.parse(m[1].replace(/'/g, '"')));
+});
+
+test('copied README install checks are unchanged in RepoChecker lib/M6000_Readme.js', () => {
+    const text = read('lib/M6000_Readme.js');
+    assert.strictEqual(
+        sha(region(text, 'function stripMarkdownInlineFormatting(', '    return text;')),
+        '49b23c6a1f20d8ccf6125912246a04b63028f8313e789713b715a6d88f2dd330',
+        'stripMarkdownInlineFormatting changed: copy it again into lib/install-patterns.js',
+    );
+    assert.strictEqual(
+        sha(region(text, 'const npmInstallRegex', "'[E6013] README.md suggests")),
+        'e6b1e5b37d7b4d9890d3a83a324323092d29fb2a647a8204e3c36d3e373b2f7d',
+        'the E6012/E6013 patterns changed: copy them again into lib/install-patterns.js',
+    );
 });
