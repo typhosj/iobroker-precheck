@@ -1,0 +1,41 @@
+{
+    "name": "iobroker-precheck",
+    "version": "0.0.0",
+    "description": "Unofficial pre-check for ioBroker adapters: the official RepoChecker plus fixed rules for findings reviewers raise in the repository PR.",
+    "license": "MIT",
+    "author": "typhosj",
+    "keywords": [
+        "ioBroker",
+        "adapter",
+        "repochecker",
+        "lint"
+    ],
+    "main": "lib/run.js",
+    "bin": {
+        "iobroker-precheck": "bin/iobroker-precheck.js"
+    },
+    "files": [
+        "bin/",
+        "lib/",
+        "action.yml",
+        "LICENSE"
+    ],
+    "engines": {
+        "node": ">=22"
+    },
+    "scripts": {
+        "test": "node --test \"test/**/*.test.js\"",
+        "lint": "eslint -c eslint.config.mjs .",
+        "typecheck": "tsc -p tsconfig.json"
+    },
+    "dependencies": {
+        "@iobroker/repochecker": "^5.24.4",
+        "json5": "^2.2.3"
+    },
+    "devDependencies": {
+        "@iobroker/eslint-config": "^2.3.4",
+        "@tsconfig/node22": "^22.0.8",
+        "@types/node": "^22.20.8",
+        "typescript": "^5.9.3"
+    }
+}
