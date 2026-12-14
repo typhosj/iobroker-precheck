@@ -242,6 +242,14 @@ test('no rule fails on missing, invalid or odd files', async t => {
                 instanceObjects: [{ _id: 'x', common: { name: { en: 5 }, desc: null, states: [1, 'Gerät aus'] } }],
             },
         }),
+        'odd translated texts': adapter({
+            'io-package.json': {
+                common: { name: 'demo' },
+                native: {},
+                instanceObjects: [{ _id: 5, common: { name: { en: 'a', de: 'b' }, desc: { en: null } } }, 'x'],
+            },
+            'main.js': "const t = { en: `a ${ { de: 'b' } } c`, de: 'd',\n{ en: '",
+        }),
     };
     const rules = loadRules();
     assert.ok(rules.length > 0);

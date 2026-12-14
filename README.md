@@ -64,6 +64,7 @@ Codes: `PE` error, `PW` warning, `PS` suggestion. The digits follow RepoChecker'
 | PW5201 | German log message                                                                 |
 | PW5202 | German object name, description or state text                                      |
 | PS5203 | Fixed German locale (`'de-DE'`) for dates and numbers                              |
+| PW5204 | Translated text without all 11 languages (source and `instanceObjects`)            |
 | PW5301 | Unknown state role in the source                                                   |
 | PW5302 | State `type`/`read`/`write` contradicts the role                                   |
 | PW5303 | Deprecated state role (e.g. `indicator.reachable`)                                 |

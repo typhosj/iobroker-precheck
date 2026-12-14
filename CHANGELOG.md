@@ -6,6 +6,8 @@
   adapter below 22), PW5303 (deprecated state role), PW6004 (documentation outside
   `doc/<lang>/` or missing in `common.docs`), PW6005 (WORK IN PROGRESS is not the newest changelog
   entry).
+- New rule PW5204: translated texts in the source and in `instanceObjects` without all 11
+  languages, which the object check of the repository reports as error E6001.
 - 17 new rules, all warnings or suggestions: German texts (PW5201, PW5202, PW1101, PS0001,
   PW5601), fixed German locale (PS5203), state roles (PW5301, PW5302), HTTP timeouts (PW5401,
   PW5402), event handlers (PW5403, PS5407), object deletion and foreign system objects (PW5404,
