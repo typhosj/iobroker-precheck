@@ -6,6 +6,8 @@
   class that js-controller sets and reads, such as `this.connected`.
 - New rule PW5116: a `${…}` placeholder in a string in single or double quotes, which is shown as
   it is instead of the value.
+- New rule PW1012: a widget adapter for vis-2 whose name does not start with `vis-2-widgets-`,
+  which the maintainers of the ioBroker repository ask for new adapters.
 
 ## 1.1.0 (2026-12-14)
 

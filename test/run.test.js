@@ -276,6 +276,11 @@ test('no rule fails on missing, invalid or odd files', async t => {
                 "class A extends Adapter<{ a: 1 }> { connected\nthis.connected =\n'${a.'; '${'; \"${x}\".replace(\n",
             'lib/b.js': "class B extends x.Adapter {}\n'${$}' + '\\${'",
         }),
+        'odd widget adapter': adapter({
+            'package.json': { name: 'iobroker.vis-2-widget-' },
+            'io-package.json': { common: { name: 7, onlyWWW: 'yes', visWidgets: [1] } },
+            widgets: 'not a folder',
+        }),
     };
     const rules = loadRules();
     assert.ok(rules.length > 0);

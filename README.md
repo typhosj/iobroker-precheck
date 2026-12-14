@@ -55,6 +55,7 @@ Codes: `PE` error, `PW` warning, `PS` suggestion. The digits follow RepoChecker'
 | PS1003 | PNG and SVG icon both present, one unused                                          |
 | PW1010 | `common.adminTab.name` not translated into all 11 languages                        |
 | PW1011 | `common.adminTab.name` does not contain the adapter name                           |
+| PW1012 | Widget adapter for vis-2 not named `vis-2-widgets-<name>`                          |
 | PW1101 | German words in `native` keys                                                      |
 | PW5101 | Writable states, but no `subscribeStates()` call                                   |
 | PW5110 | TLS certificate validation disabled                                                |
