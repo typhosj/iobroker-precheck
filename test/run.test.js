@@ -167,8 +167,24 @@ test('no rule fails on missing, invalid or odd files', async t => {
         'jsonConfig number': adapter({ 'admin/jsonConfig.json': '5' }),
         'common is a string': adapter({ 'io-package.json': ioPackage('x') }),
         'odd package.json values': adapter({
-            'package.json': { name: 5, main: 5, author: { name: 5 }, repository: 5 },
-            'io-package.json': ioPackage({ name: 5, icon: 5, extIcon: 5, titleLang: 'x', authors: 'x' }),
+            'package.json': { name: 5, main: 5, author: { name: 5 }, repository: 5, engines: 'x' },
+            'io-package.json': ioPackage({
+                name: 5,
+                icon: 5,
+                extIcon: 5,
+                titleLang: 'x',
+                authors: 'x',
+                onlyWWW: 'yes',
+                docs: 'x',
+            }),
+            'README-de.md': '',
+            'doc/de/README.md': '',
+            'docs/x.md': '',
+        }),
+        'odd engines and docs': adapter({
+            'package.json': { name: 'iobroker.demo', engines: { node: { min: 20 } } },
+            'io-package.json': ioPackage({ name: 'demo', onlyWWW: true, docs: { de: null, toString: 1 } }),
+            'doc/toString/README.md': '',
         }),
         'odd values': adapter({
             'io-package.json': {
@@ -199,6 +215,10 @@ test('no rule fails on missing, invalid or odd files', async t => {
             'admin/demo.png': Buffer.alloc(0),
             'README.md': '',
             LICENSE: '',
+        }),
+        'unterminated role and odd changelog': adapter({
+            'main.js': "const a = { role: 'indicator.reachable",
+            'README.md': '## Changelog\n### 1.0.0\n<!-- open\n### **WORK IN PROGRESS**\n',
         }),
     };
     const rules = loadRules();

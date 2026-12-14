@@ -1,4 +1,12 @@
 # Changelog
+
+## **WORK IN PROGRESS**
+
+- New rules from the review rounds of December 2026: PW0002 (Node.js minimum of a widget
+  adapter below 22), PW5303 (deprecated state role), PW6004 (documentation outside
+  `doc/<lang>/` or missing in `common.docs`), PW6005 (WORK IN PROGRESS is not the newest changelog
+  entry).
+
 ## 1.0.1 (2026-12-14)
 
 - PW5101 no longer reports adapters without a process of their own (`onlyWWW` or `mode: none`).

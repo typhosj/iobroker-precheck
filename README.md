@@ -48,6 +48,7 @@ Codes: `PE` error, `PW` warning, `PS` suggestion. The digits follow RepoChecker'
 
 | Code   | Finding                                                                            |
 | ------ | ---------------------------------------------------------------------------------- |
+| PW0002 | Widget adapter (`onlyWWW`) allows Node.js below 22                                 |
 | PE1001 | Icon is the unchanged template icon                                                |
 | PE1002 | Icon content does not match its file extension                                     |
 | PS1003 | PNG and SVG icon both present, one unused                                          |
@@ -58,9 +59,12 @@ Codes: `PE` error, `PW` warning, `PS` suggestion. The digits follow RepoChecker'
 | PW5111 | Code downloaded or installed at runtime (`git clone`, `pip install`, `curl \| sh`) |
 | PW5112 | Fixed path into the ioBroker installation (`/opt/iobroker`) or `sudo`              |
 | PW5113 | Hardcoded own instance (`<adapter>.0`)                                             |
+| PW5303 | Deprecated state role (e.g. `indicator.reachable`)                                 |
 | PW5501 | jsonConfig interval/timeout field without `min`/`max`                              |
 | PW5502 | jsonConfig interval maximum above the Node.js timer limit                          |
 | PW6001 | Install instructions (GitHub, npm) in `README-*.md`, `README.*.md` or `docs/`      |
+| PW6004 | Documentation outside `doc/<lang>/` or missing in `common.docs`                    |
+| PW6005 | `WORK IN PROGRESS` is not the newest changelog entry                               |
 | PW7001 | Author name differs between package.json, io-package.json, LICENSE and README      |
 | PW9001 | Stray files (`*.bak`, `README.html`, `=1.2.3` …)                                   |
 
