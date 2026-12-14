@@ -29,6 +29,15 @@ jobs:
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v7
+            # The fixture has one warning (PW9001 for notes.bak) and no error. With fail-on error the
+            # action must pass: this proves that setup, install and the run itself work, so the
+            # failure in the next step can only come from the warning.
+            - name: Run the action on the fixture, failing on errors only
+              uses: ./
+              with:
+                  path: test/action-fixture
+                  official: 'false'
+                  fail-on: error
             - name: Run the action on a fixture with a stray file
               id: precheck
               uses: ./
