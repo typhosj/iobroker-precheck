@@ -33,6 +33,19 @@ test('reports every place without the package.json author', () => {
     );
 });
 
+test('authors entries without a string name are skipped', () => {
+    const io = authors => ({ common: { name: 'demo', authors }, native: {} });
+    const odd = [null, 5, {}, { name: 5 }, { name: { toString: 1 } }, { name: '' }];
+    // only odd entries: nothing to compare with
+    assert.deepStrictEqual(check(PW7001, adapter({ 'io-package.json': io(odd) })), []);
+    // odd entries next to a matching name: still fine
+    assert.deepStrictEqual(check(PW7001, adapter({ 'io-package.json': io([...odd, 'Jane Doe']) })), []);
+    // odd entries next to a different name: still reported
+    const findings = check(PW7001, adapter({ 'io-package.json': io([...odd, { name: 'John Roe' }]) }));
+    assert.strictEqual(findings.length, 1);
+    assert.match(findings[0].message, /missing in io-package\.json common\.authors/);
+});
+
 test('author as object, unicode names and missing places', () => {
     const files = adapter({
         'package.json': { name: 'iobroker.demo', author: { name: 'Jürgen Müller', email: 'j@example.com' } },

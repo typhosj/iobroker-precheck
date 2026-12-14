@@ -14,6 +14,16 @@ test('reports writable instanceObjects without any subscription', () => {
     assert.match(findings[0].message, /instanceObjects: control\.power/);
 });
 
+test('an _id that is not a string is shown as (no _id)', () => {
+    for (const _id of [undefined, null, 5, { toString: 1 }, ['a']]) {
+        const findings = check(PW5101, adapter({ 'io-package.json': io([{ ...writable, _id }]) }));
+        assert.strictEqual(findings.length, 1, JSON.stringify(_id));
+        assert.match(findings[0].message, /instanceObjects: \(no _id\)/);
+    }
+    const empty = check(PW5101, adapter({ 'io-package.json': io([{ ...writable, _id: '' }]) }));
+    assert.match(empty[0].message, /instanceObjects: [,)]/);
+});
+
 test('reports write: true in source with file and line', () => {
     const main = "'use strict';\nconst o = { type: 'state', common: { write: true } };\n";
     const findings = check(PW5101, adapter({ 'main.js': main }));
