@@ -22,6 +22,7 @@ test('--help and --version', () => {
     const help = cli(['--help']);
     assert.strictEqual(help.status, 0);
     assert.match(help.stdout, /Usage: iobroker-precheck/);
+    assert.match(help.stdout, /with --repo the default branch of that repository/);
     const version = cli(['-v']);
     assert.strictEqual(version.status, 0);
     assert.strictEqual(version.stdout.trim(), require('../package.json').version);

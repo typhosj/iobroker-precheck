@@ -14,7 +14,8 @@ Runs the official ioBroker RepoChecker and the iobroker-precheck rules on an ada
 
 Options:
   --repo <url>            GitHub repository for the official checker (default: git remote "origin")
-  --branch <name>         branch for the official checker (default: current branch)
+  --branch <name>         branch for the official checker (default: the current branch;
+                          with --repo the default branch of that repository)
   --github-token <token>  token for GitHub API calls (default: environment variable GITHUB_TOKEN)
   --no-official           run only the iobroker-precheck rules
   --fail-on <level>       error (default), warning or never
