@@ -98,3 +98,67 @@ test('in a git checkout, ignored files are left out', { skip: !hasGit }, () => {
     fs.rmSync(path.join(dir, 'kept.txt'));
     assert.ok(!loadRepo(dir).files.includes('kept.txt'));
 });
+
+test('a folder ignored by a surrounding checkout is walked', { skip: !hasGit }, () => {
+    const parent = writeFiles({ '.gitignore': 'adapter/\n' });
+    execFileSync('git', ['init', '-q'], { cwd: parent });
+    const dir = path.join(parent, 'adapter');
+    fs.cpSync(writeFiles(adapter({ 'lib/a.js': '' })), dir, { recursive: true });
+    assert.deepStrictEqual(loadRepo(dir).files, ['io-package.json', 'lib/a.js', 'main.js', 'package.json']);
+    // an untracked folder that is not ignored still comes from git, with its own .gitignore
+    fs.writeFileSync(path.join(parent, '.gitignore'), '');
+    fs.writeFileSync(path.join(dir, '.gitignore'), 'lib/\n');
+    assert.deepStrictEqual(loadRepo(dir).files, ['.gitignore', 'io-package.json', 'main.js', 'package.json']);
+});
+
+test('a git file list over 1 MiB still honours .gitignore', { skip: !hasGit }, () => {
+    const dir = writeFiles(adapter({ '.gitignore': '*.bak\n', 'old.bak': 'x' }));
+    execFileSync('git', ['init', '-q'], { cwd: dir });
+    // index entries without files on disk make the output of git ls-files large, quickly
+    const empty = 'e69de29bb2d1d6434b8b29ae775ad8c2e48c5391';
+    const lines = Array.from(
+        { length: 5000 },
+        (_, i) => `100644 ${empty}\tgone/${String(i).padStart(5, '0')}${'x'.repeat(230)}`,
+    );
+    execFileSync('git', ['update-index', '--index-info'], { cwd: dir, input: `${lines.join('\n')}\n` });
+    const repo = loadRepo(dir);
+    assert.deepStrictEqual(repo.files, ['.gitignore', 'io-package.json', 'main.js', 'package.json']);
+});
+
+test('symbolic links are left out and do not stop loading', t => {
+    const outside = writeFiles({ 'secret.js': "const s = '/opt/iobroker';" });
+    const files = adapter({ 'lib/a.js': '' });
+    const make = () => {
+        const dir = writeFiles(files);
+        fs.symlinkSync(path.join(outside, 'secret.js'), path.join(dir, 'lib', 'outside.js'));
+        fs.symlinkSync('loop.js', path.join(dir, 'lib', 'loop.js'));
+        fs.symlinkSync(path.join(dir, 'missing.js'), path.join(dir, 'lib', 'dangling.js'));
+        fs.symlinkSync(outside, path.join(dir, 'linked-dir'), 'junction');
+        return dir;
+    };
+    let dir;
+    try {
+        dir = make();
+    } catch (e) {
+        t.skip(`cannot create symbolic links here: ${e.code}`);
+        return;
+    }
+    const expected = ['io-package.json', 'lib/a.js', 'main.js', 'package.json'];
+    assert.deepStrictEqual(loadRepo(dir).files, expected);
+    if (hasGit) {
+        const tracked = make();
+        execFileSync('git', ['init', '-q'], { cwd: tracked });
+        execFileSync('git', ['add', '-A'], { cwd: tracked });
+        assert.deepStrictEqual(loadRepo(tracked).files, expected);
+    }
+});
+
+test('a file that cannot be read reads as missing', () => {
+    const dir = writeFiles(adapter({ 'lib/a.js': 'x' }));
+    const repo = loadRepo(dir);
+    fs.rmSync(path.join(dir, 'lib', 'a.js'));
+    assert.strictEqual(repo.read('lib/a.js'), null);
+    assert.strictEqual(repo.readBuffer('lib/a.js'), null);
+    assert.strictEqual(repo.scan('lib/a.js'), null);
+    assert.strictEqual(repo.has('lib/a.js'), true);
+});
