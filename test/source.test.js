@@ -119,3 +119,35 @@ test('lineAt counts lines from 1', () => {
     assert.strictEqual(lineAt('a\nb\nc', 0), 1);
     assert.strictEqual(lineAt('a\nb\nc', 4), 3);
 });
+
+const { closingIndex, enclosingBrace, topLevel } = require('../lib/source.js');
+const { lineOf } = require('../lib/helpers.js');
+
+test('closingIndex finds the matching bracket and ignores brackets in strings', () => {
+    const { bare } = tokenize("f(a, { b: [1, ')'] }, c) + x");
+    assert.strictEqual(closingIndex(bare, 1), 23);
+    assert.strictEqual(closingIndex(bare, 5), 19);
+    assert.strictEqual(closingIndex(bare, 0), -1);
+    assert.strictEqual(closingIndex(tokenize('f(a, {b)').bare, 1), -1);
+});
+
+test('enclosingBrace returns the object around an index, not a call', () => {
+    const text = "x = { common: { role: 'state', type: f('y') } };";
+    const { bare } = tokenize(text);
+    assert.strictEqual(enclosingBrace(bare, text.indexOf("'state'")), text.indexOf('{ role'));
+    assert.strictEqual(enclosingBrace(bare, text.indexOf("'y'")), -1);
+    assert.strictEqual(enclosingBrace(bare, 0), -1);
+});
+
+test('topLevel blanks nested brackets', () => {
+    const text = "{ role: 'x', name: { en: 'y' }, write: f(true) }";
+    const { code, bare } = tokenize(text);
+    const flat = topLevel(code, bare, 0, closingIndex(bare, 0));
+    assert.match(flat, /role: 'x', name: \{\s+\}, write: f\(\s+\)/);
+});
+
+test('lineOf finds a needle after an offset', () => {
+    assert.strictEqual(lineOf('a\nb\na', 'a'), 1);
+    assert.strictEqual(lineOf('a\nb\na', 'a', 1), 3);
+    assert.strictEqual(lineOf('a', 'z'), undefined);
+});
