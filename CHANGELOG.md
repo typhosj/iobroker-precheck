@@ -6,8 +6,9 @@
   adapter below 22), PW5303 (deprecated state role), PW6004 (documentation outside
   `doc/<lang>/` or missing in `common.docs`), PW6005 (WORK IN PROGRESS is not the newest changelog
   entry).
-- Batch 2: 18 heuristic rules (warnings and suggestions) for German texts, state roles, HTTP
-  timeouts, event handlers, object deletion and ids, translation keys and README content.
+- Batch 2: 17 heuristic rules (warnings and suggestions) for German texts, state roles, HTTP
+  timeouts, event handlers, object deletion, translation keys and README content, checked for
+  false alarms against the 30 newest adapters of the latest repository.
 - PW5113 no longer reports the own instance assigned as default after a URL parameter failed
   validation.
 

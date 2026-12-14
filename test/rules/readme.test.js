@@ -20,8 +20,28 @@ test('PS6002 reports a short README and one without external links', () => {
 
 test('PS6002 accepts a described adapter with a product link', () => {
     assert.deepStrictEqual(check(PS6002, readme(`${long}\n\nSee [the vendor](https://www.example.com/product).`)), []);
-    assert.strictEqual(check(PS6002, readme(`${long}\n\nSee https://github.com/x/y.`)).length, 1);
     assert.deepStrictEqual(check(PS6002, adapter()), []);
+});
+
+// openepaperlink and vacuula in the false-alarm run: the product itself lives on GitHub
+test('PS6002 accepts a product repository on GitHub as product link', () => {
+    const product =
+        'This adapter connects [OpenEPaperLink](https://github.com/OpenEPaperLink/OpenEPaperLink) access points.';
+    assert.deepStrictEqual(check(PS6002, readme(`${long}\n\n${product}`)), []);
+    assert.deepStrictEqual(check(PS6002, readme(`${long}\n\nSee https://github.com/vacuula/vacuula`)), []);
+});
+
+test('PS6002 does not count links to the adapter, ioBroker or a GitHub profile', () => {
+    for (const url of [
+        'https://github.com/x/ioBroker.demo/issues',
+        'https://github.com/ioBroker/plugin-sentry#plugin-sentry',
+        'https://github.com/ioBroker',
+        'https://github.com/someone',
+        'https://github.com/someone/',
+        'https://raw.githubusercontent.com/x/y/main/a.png',
+    ]) {
+        assert.strictEqual(check(PS6002, readme(`${long}\n\nSee ${url}`)).length, 1, url);
+    }
 });
 
 test('PS6003 reports build instructions in a development section', () => {

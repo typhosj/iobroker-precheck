@@ -71,7 +71,6 @@ Codes: `PE` error, `PW` warning, `PS` suggestion. The digits follow RepoChecker'
 | PW5402 | `fetch()` without a `signal`                                                       |
 | PW5403 | `onStateChange` never checks `ack`                                                 |
 | PW5404 | Object deletion without a `common.custom` check                                    |
-| PS5405 | Dynamic object ids in a file without any sanitising                                |
 | PW5406 | Write to a foreign `system.adapter.*` / `system.host.*` object                     |
 | PS5407 | Event handler that only logs                                                       |
 | PW5501 | jsonConfig interval/timeout field without `min`/`max`                              |
