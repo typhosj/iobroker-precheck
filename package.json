@@ -35,7 +35,7 @@
         "test": "node --test \"test/**/*.test.js\"",
         "lint": "eslint -c eslint.config.mjs .",
         "typecheck": "tsc -p tsconfig.json",
-        "release": "release-script --noPush"
+        "release": "release-script"
     },
     "dependencies": {
         "@iobroker/repochecker": "^5.24.4",
