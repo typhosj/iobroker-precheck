@@ -77,6 +77,42 @@ test('source files of a TypeScript adapter', () => {
     assert.deepStrictEqual(repo.sourceFiles, ['src-admin/index.tsx', 'src/lib/api.ts', 'src/main.ts']);
 });
 
+test('a JavaScript adapter with TypeScript in src/ keeps its backend', () => {
+    const repo = makeRepo(adapter({ 'lib/tools.js': '', 'src/App.tsx': '', 'src/index.ts': '' }));
+    assert.deepStrictEqual(repo.sourceFiles, ['lib/tools.js', 'main.js', 'src/App.tsx', 'src/index.ts']);
+    // main pointing into lib/ is source too
+    const lib = makeRepo(
+        adapter({
+            'package.json': { name: 'iobroker.demo', main: './lib/main.js' },
+            'lib/main.js': '',
+            'src/App.tsx': '',
+        }),
+    );
+    assert.deepStrictEqual(lib.sourceFiles, ['lib/main.js', 'main.js', 'src/App.tsx']);
+});
+
+test('.mts and .cts in src/ mean TypeScript, dist/ and .d.mts are no source', () => {
+    for (const ext of ['mts', 'cts']) {
+        const repo = makeRepo(
+            adapter({
+                'package.json': { name: 'iobroker.demo', main: 'build/main.js' },
+                [`src/main.${ext}`]: '',
+                [`src/types.d.${ext}`]: '',
+                'lib/old.js': '',
+            }),
+        );
+        assert.deepStrictEqual(repo.sourceFiles, [`src/main.${ext}`], ext);
+    }
+    const dist = makeRepo(
+        adapter({
+            'package.json': { name: 'iobroker.demo', main: 'dist/main.js' },
+            'dist/main.js': '',
+            'src/main.ts': '',
+        }),
+    );
+    assert.deepStrictEqual(dist.sourceFiles, ['src/main.ts']);
+});
+
 test('scan tokenizes once and returns null for missing files', () => {
     const repo = makeRepo(adapter({ 'main.js': "const a = 'x';" }));
     const first = repo.scan('main.js');
