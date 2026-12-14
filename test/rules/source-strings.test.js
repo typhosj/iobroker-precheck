@@ -159,3 +159,29 @@ test('PW5113 still reports adapters that are not singletons, also for look-alike
         );
     }
 });
+
+test('PW5113 ignores the own instance assigned after a URL parameter failed validation', () => {
+    const page = [
+        '<script>',
+        "  var ns = new URLSearchParams(location.search).get('ns') || 'demo.0';",
+        '  if (!/^demo\\.\\d+$/.test(ns)) {',
+        "    ns = 'demo.0';",
+        '  }',
+        '</script>',
+        '',
+    ].join('\n');
+    assert.deepStrictEqual(check(PW5113, adapter({ 'admin/diagnosis.html': page })), []);
+    const main = "let inst = url.searchParams.get('i');\nif (!inst) {\n    inst = 'demo.0';\n}\n";
+    assert.deepStrictEqual(check(PW5113, adapter({ 'main.js': main })), []);
+});
+
+test('PW5113 still reports an assignment without a URL parameter source', () => {
+    const main = "let inst = config.instance;\ninst = 'demo.0';\nconst x = 'demo.0';\n";
+    assert.deepStrictEqual(
+        check(PW5113, adapter({ 'main.js': main })).map(f => f.line),
+        [2, 3],
+    );
+    // a declaration is not a re-assignment after validation
+    const decl = "const ns = 'demo.0';\nconst p = new URLSearchParams(location.search);\n";
+    assert.strictEqual(check(PW5113, adapter({ 'main.js': decl })).length, 1);
+});
