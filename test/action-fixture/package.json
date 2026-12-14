@@ -1,1 +1,6 @@
-{ "name": "iobroker.fixture", "version": "0.0.1", "main": "main.js", "author": "Jane Doe" }
+{
+    "name": "iobroker.fixture",
+    "version": "0.0.1",
+    "main": "main.js",
+    "author": "Jane Doe"
+}

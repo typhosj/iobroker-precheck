@@ -46,23 +46,23 @@ checker failed; 0 otherwise; 2 for wrong usage.
 
 Codes: `PE` error, `PW` warning, `PS` suggestion. The digits follow RepoChecker's ranges.
 
-| Code   | Finding                                                                           |
-| ------ | --------------------------------------------------------------------------------- |
-| PE1001 | Icon is the unchanged template icon                                               |
-| PE1002 | Icon content does not match its file extension                                    |
-| PS1003 | PNG and SVG icon both present, one unused                                         |
-| PW1010 | `common.adminTab.name` not translated into all 11 languages                       |
-| PW1011 | `common.adminTab.name` does not contain the adapter name                          |
-| PW5101 | Writable states, but no `subscribeStates()` call                                  |
-| PW5110 | TLS certificate validation disabled                                               |
+| Code   | Finding                                                                            |
+| ------ | ---------------------------------------------------------------------------------- |
+| PE1001 | Icon is the unchanged template icon                                                |
+| PE1002 | Icon content does not match its file extension                                     |
+| PS1003 | PNG and SVG icon both present, one unused                                          |
+| PW1010 | `common.adminTab.name` not translated into all 11 languages                        |
+| PW1011 | `common.adminTab.name` does not contain the adapter name                           |
+| PW5101 | Writable states, but no `subscribeStates()` call                                   |
+| PW5110 | TLS certificate validation disabled                                                |
 | PW5111 | Code downloaded or installed at runtime (`git clone`, `pip install`, `curl \| sh`) |
-| PW5112 | Fixed path into the ioBroker installation (`/opt/iobroker`) or `sudo`             |
-| PW5113 | Hardcoded own instance (`<adapter>.0`)                                            |
-| PW5501 | jsonConfig interval/timeout field without `min`/`max`                             |
-| PW5502 | jsonConfig interval maximum above the Node.js timer limit                         |
-| PW6001 | Install instructions (GitHub, npm) in `README-*.md`, `README.*.md` or `docs/`     |
-| PW7001 | Author name differs between package.json, io-package.json, LICENSE and README     |
-| PW9001 | Stray files (`*.bak`, `README.html`, `=1.2.3` …)                                  |
+| PW5112 | Fixed path into the ioBroker installation (`/opt/iobroker`) or `sudo`              |
+| PW5113 | Hardcoded own instance (`<adapter>.0`)                                             |
+| PW5501 | jsonConfig interval/timeout field without `min`/`max`                              |
+| PW5502 | jsonConfig interval maximum above the Node.js timer limit                          |
+| PW6001 | Install instructions (GitHub, npm) in `README-*.md`, `README.*.md` or `docs/`      |
+| PW7001 | Author name differs between package.json, io-package.json, LICENSE and README      |
+| PW9001 | Stray files (`*.bak`, `README.html`, `=1.2.3` …)                                   |
 
 A rule that the official RepoChecker takes over goes quiet automatically and is removed in the
 next major version. New rules can make a run fail that passed before; pin a version tag if you
