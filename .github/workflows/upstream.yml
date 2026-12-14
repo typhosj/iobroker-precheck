@@ -1,0 +1,58 @@
+name: Latest RepoChecker
+
+# Runs everything against the newest @iobroker/repochecker, also beyond the caret range and before
+# Dependabot's pull request is merged: users who run the tool through npx get that version.
+# test/upstream.test.js fails when the RepoChecker has new issue codes; check them against the
+# rules here and add duplicates to supersededBy.
+
+on:
+    schedule:
+        - cron: '17 5 * * 1'
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    latest:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - name: Install the newest RepoChecker
+              run: |
+                  npm install --no-save @iobroker/repochecker@latest
+                  echo "RepoChecker $(node -p "require('@iobroker/repochecker/package.json').version") (lock file: $(node -p "require('./package-lock.json').packages['node_modules/@iobroker/repochecker'].version"))" >> "$GITHUB_STEP_SUMMARY"
+            - run: npm run lint
+            - run: npm run typecheck
+            - run: npm test
+            # The tests stub the official checker. This run calls the real one against a public
+            # adapter and checks the parts of its answer that lib/official.js relies on.
+            - name: Run the real official checker
+              env:
+                  GITHUB_TOKEN: ${{ github.token }}
+              run: |
+                  mkdir -p "$RUNNER_TEMP/empty"
+                  node bin/iobroker-precheck.js "$RUNNER_TEMP/empty" --repo https://github.com/ioBroker/ioBroker.ping --fail-on never --json > "$RUNNER_TEMP/result.json"
+                  node -e '
+                      const r = require(process.argv[1]);
+                      const installed = require("@iobroker/repochecker/package.json").version;
+                      const problems = [];
+                      if (!r.official) problems.push("no official result");
+                      else {
+                          if (r.official.failed) problems.push(`official checker failed: ${r.official.failed}`);
+                          if (r.official.version !== installed) problems.push(`version ${r.official.version}, installed ${installed}`);
+                          if (!r.official.findings.length) problems.push("no findings at all: did the answer format change?");
+                          const bad = r.official.findings.filter(f => !f.code || f.code === "E0000" || f.code === "E9999");
+                          if (bad.length) problems.push(`unexpected findings: ${bad.map(f => `[${f.code}] ${f.message}`).join(" | ")}`);
+                      }
+                      if (problems.length) {
+                          console.error(problems.join("\n"));
+                          process.exit(1);
+                      }
+                      console.log(`official checker ${installed}: ${r.official.findings.length} findings, answer format as expected`);
+                  ' "$RUNNER_TEMP/result.json"
