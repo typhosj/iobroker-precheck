@@ -220,6 +220,28 @@ test('no rule fails on missing, invalid or odd files', async t => {
             'main.js': "const a = { role: 'indicator.reachable",
             'README.md': '## Changelog\n### 1.0.0\n<!-- open\n### **WORK IN PROGRESS**\n',
         }),
+        'odd batch 2 input': adapter({
+            'io-package.json': ioPackage({ name: 'demo', states: 5 }),
+            'main.js': [
+                "this.log.info('Verbindung ${",
+                'onStateChange(id, state) {',
+                "const o = { role: 'switch', type: 5, read: 'x' };",
+                'fetch(',
+                "this.delObject('a'",
+                'this.setObjectAsync(`a.${',
+                "adapter.on('message', obj => {",
+            ].join('\n'),
+            'admin/i18n/en.json': [],
+            'admin/i18n/en/translations.json': '"text"',
+            'README.md': '## Development\n```\nnpm run build\n',
+        }),
+        'odd native and states': adapter({
+            'io-package.json': {
+                common: { name: 'demo' },
+                native: [1, 2],
+                instanceObjects: [{ _id: 'x', common: { name: { en: 5 }, desc: null, states: [1, 'Gerät aus'] } }],
+            },
+        }),
     };
     const rules = loadRules();
     assert.ok(rules.length > 0);

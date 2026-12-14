@@ -48,21 +48,39 @@ Codes: `PE` error, `PW` warning, `PS` suggestion. The digits follow RepoChecker'
 
 | Code   | Finding                                                                            |
 | ------ | ---------------------------------------------------------------------------------- |
+| PS0001 | German `package.json` description                                                  |
 | PW0002 | Widget adapter (`onlyWWW`) allows Node.js below 22                                 |
 | PE1001 | Icon is the unchanged template icon                                                |
 | PE1002 | Icon content does not match its file extension                                     |
 | PS1003 | PNG and SVG icon both present, one unused                                          |
 | PW1010 | `common.adminTab.name` not translated into all 11 languages                        |
 | PW1011 | `common.adminTab.name` does not contain the adapter name                           |
+| PW1101 | German words in `native` keys                                                      |
 | PW5101 | Writable states, but no `subscribeStates()` call                                   |
 | PW5110 | TLS certificate validation disabled                                                |
 | PW5111 | Code downloaded or installed at runtime (`git clone`, `pip install`, `curl \| sh`) |
 | PW5112 | Fixed path into the ioBroker installation (`/opt/iobroker`) or `sudo`              |
 | PW5113 | Hardcoded own instance (`<adapter>.0`)                                             |
+| PW5201 | German log message                                                                 |
+| PW5202 | German object name, description or state text                                      |
+| PS5203 | Fixed German locale (`'de-DE'`) for dates and numbers                              |
+| PW5301 | Unknown state role in the source                                                   |
+| PW5302 | State `type`/`read`/`write` contradicts the role                                   |
 | PW5303 | Deprecated state role (e.g. `indicator.reachable`)                                 |
+| PW5401 | axios without any timeout                                                          |
+| PW5402 | `fetch()` without a `signal`                                                       |
+| PW5403 | `onStateChange` never checks `ack`                                                 |
+| PW5404 | Object deletion without a `common.custom` check                                    |
+| PS5405 | Dynamic object ids in a file without any sanitising                                |
+| PW5406 | Write to a foreign `system.adapter.*` / `system.host.*` object                     |
+| PS5407 | Event handler that only logs                                                       |
 | PW5501 | jsonConfig interval/timeout field without `min`/`max`                              |
 | PW5502 | jsonConfig interval maximum above the Node.js timer limit                          |
+| PW5601 | German text in the English translations                                            |
+| PS5602 | Translation keys used nowhere                                                      |
 | PW6001 | Install instructions (GitHub, npm) in `README-*.md`, `README.*.md` or `docs/`      |
+| PS6002 | README too short or without a product link                                         |
+| PS6003 | Developer instructions (`npm run`) in the README                                   |
 | PW6004 | Documentation outside `doc/<lang>/` or missing in `common.docs`                    |
 | PW6005 | `WORK IN PROGRESS` is not the newest changelog entry                               |
 | PW7001 | Author name differs between package.json, io-package.json, LICENSE and README      |
