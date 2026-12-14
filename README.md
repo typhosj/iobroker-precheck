@@ -77,6 +77,7 @@ Codes: `PE` error, `PW` warning, `PS` suggestion. The digits follow RepoChecker'
 | PS5407 | Event handler that only logs                                                       |
 | PW5501 | jsonConfig interval/timeout field without `min`/`max`                              |
 | PW5502 | jsonConfig interval maximum above the Node.js timer limit                          |
+| PW5503 | Secret column of a jsonConfig table not in `encryptedNative`                       |
 | PW5601 | German text in the English translations                                            |
 | PS5602 | Translation keys used nowhere                                                      |
 | PW6001 | Install instructions (GitHub, npm) in `README-*.md`, `README.*.md` or `docs/`      |

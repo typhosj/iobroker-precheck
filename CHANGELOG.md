@@ -11,6 +11,9 @@
   without the flag or without a guard before js-controller 8, and the flag without any registration.
 - New rule PW5204: translated texts in the source and in `instanceObjects` without all 11
   languages, which the object check of the repository reports as error E6001.
+- New rule PW5503: a column of a jsonConfig table that holds a secret (password field, secret
+  name, or a column the table encrypts with the deprecated `encryptedAttributes`) while its path,
+  such as `apiKeys.key`, is not in `encryptedNative`.
 - 17 new rules, all warnings or suggestions: German texts (PW5201, PW5202, PW1101, PS0001,
   PW5601), fixed German locale (PS5203), state roles (PW5301, PW5302), HTTP timeouts (PW5401,
   PW5402), event handlers (PW5403, PS5407), object deletion and foreign system objects (PW5404,

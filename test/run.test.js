@@ -257,6 +257,20 @@ test('no rule fails on missing, invalid or odd files', async t => {
             },
             'main.js': "const t = { en: `a ${ { de: 'b' } } c`, de: 'd',\n{ en: '",
         }),
+        'odd tables': adapter({
+            'io-package.json': { common: { name: 'demo' }, native: {}, encryptedNative: { apiKeys: 1 } },
+            'admin/jsonConfig.json': {
+                type: 'panel',
+                items: {
+                    apiKeys: {
+                        type: 'table',
+                        encryptedAttributes: [null],
+                        items: [{ attr: 'key', title: 5 }, [], 'x'],
+                    },
+                    list: { type: 'accordion', items: { attr: 'token' } },
+                },
+            },
+        }),
     };
     const rules = loadRules();
     assert.ok(rules.length > 0);
