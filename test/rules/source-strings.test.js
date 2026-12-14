@@ -73,6 +73,9 @@ test('PW5110 reports every form that disables TLS through the environment', () =
         "process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = 0;",
         "const e = { NODE_TLS_REJECT_UNAUTHORIZED: '0' };",
         'const e = { \'NODE_TLS_REJECT_UNAUTHORIZED\': "0" };',
+        'const e = { "NODE_TLS_REJECT_UNAUTHORIZED": 0 };',
+        'process.env[`NODE_TLS_REJECT_UNAUTHORIZED`]=`0`;',
+        "log('x'); process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';",
     ];
     for (const form of forms) {
         assert.strictEqual(check(PW5110, adapter({ 'main.js': `${form}\n` })).length, 1, form);
@@ -85,6 +88,12 @@ test('PW5110 accepts environment uses that keep TLS validation on', () => {
         'delete process.env.NODE_TLS_REJECT_UNAUTHORIZED;',
         "if (process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0') {}",
         "// process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';",
+        // texts that only mention the setting
+        'this.log.warn("Never start ioBroker with NODE_TLS_REJECT_UNAUTHORIZED=0");',
+        "this.log.warn('NODE_TLS_REJECT_UNAUTHORIZED=0 is unsafe');",
+        'this.log.warn(`set NODE_TLS_REJECT_UNAUTHORIZED: 0 only for tests`);',
+        'const help = \'Do not use "NODE_TLS_REJECT_UNAUTHORIZED"=0\';',
+        "const key = 'NODE_TLS_REJECT_UNAUTHORIZED\"'; x = 0;",
     ];
     for (const line of ok) {
         assert.deepStrictEqual(check(PW5110, adapter({ 'main.js': `${line}\n` })), [], line);
