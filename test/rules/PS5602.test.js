@@ -17,6 +17,22 @@ test('PS5602 reports translation keys used nowhere', () => {
     assert.match(findings[0].message, /2 keys.*"Old label", "Unused"/);
 });
 
+test('PS5602 uses the singular for one unused key', () => {
+    const files = adapter({
+        'admin/i18n/en.json': { Used: 'x', Unused: 'y' },
+        'main.js': "I18n.translate('Used');\n",
+    });
+    assert.match(check(PS5602, files)[0].message, /^1 key of admin\/i18n\/en.json is used nowhere: "Unused"\./);
+});
+
+test('PS5602 ignores binary files in the corpus', () => {
+    const files = adapter({
+        'admin/i18n/en.json': { Needle: 'x' },
+        'admin/logo.png': Buffer.from('"Needle"'),
+    });
+    assert.strictEqual(check(PS5602, files).length, 1);
+});
+
 test('PS5602 counts keys used in io-package.json, widgets and admin pages', () => {
     const files = adapter({
         'admin/i18n/en/translations.json': { a: 'A', b: 'B', c: 'C' },

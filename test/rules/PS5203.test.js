@@ -23,7 +23,7 @@ test('PS5203 accepts other locales, variables and comments', () => {
         "const a = d.toLocaleString('en-US');",
         'const b = d.toLocaleString(this.language);',
         "// d.toLocaleString('de-DE')",
-        "const c = 'toLocaleString(\\'de-DE\\')';",
+        'const c = \'d.toLocaleString("de-DE")\';',
         "const e = d.toLocaleString('de-AT');",
         '',
     ].join('\n');
