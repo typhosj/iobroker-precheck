@@ -228,3 +228,47 @@ test('PW5110 still reports without a real pinning check in the same file', () =>
     const env = "process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';\nconst fp = s.getPeerCertificate().fingerprint256;\n";
     assert.strictEqual(check(PW5110, adapter({ 'main.js': env })).length, 1);
 });
+
+const PW5116 = require('../../lib/rules/PW5116.js');
+
+test('PW5116 reports a placeholder in single and double quotes', () => {
+    const main = 'const t = { presetNote: \'${t.presetNote}\' };\nlog("Device ${ device.name } offline");\n';
+    const findings = check(PW5116, adapter({ 'main.js': main }));
+    assert.deepStrictEqual(
+        findings.map(f => f.line),
+        [1, 2],
+    );
+    assert.match(findings[0].message, /"\$\{t\.presetNote\}" stands in a string in single quotes/);
+    assert.match(findings[1].message, /double quotes/);
+});
+
+test('PW5116 accepts template literals, comments, other dollar texts and expressions', () => {
+    const main = [
+        'const a = `${t.presetNote}`;',
+        "// '${old}'",
+        "const b = '$ {x}', c = '${}', d = '${a + b}', e = '$' + '{x}', f = '{x}';",
+    ].join('\n');
+    assert.deepStrictEqual(check(PW5116, adapter({ 'main.js': main })), []);
+});
+
+test('PW5116 skips placeholders the adapter fills with replace', () => {
+    const main = [
+        'const msg = "Dependency \'${dependency}\' should be a devDependency";',
+        'out.push(msg.replace(',
+        "    '${dependency}',",
+        '    name,',
+        '));',
+        "const other = 'Hello ${user}';",
+    ].join('\n');
+    const findings = check(PW5116, adapter({ 'lib/a.js': main }));
+    assert.deepStrictEqual(
+        findings.map(f => f.line),
+        [6],
+    );
+});
+
+test('PW5116 is silent when the adapter has its own template engine', () => {
+    const engine = 'const fill = (s, v) => s.replace(/\\$\\{(\\w+)\\}/g, (m, k) => v[k]);\n';
+    const files = adapter({ 'lib/tpl.js': engine, 'main.js': "fill('Hello ${user}', v);\n" });
+    assert.deepStrictEqual(check(PW5116, files), []);
+});

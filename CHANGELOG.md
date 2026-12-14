@@ -1,4 +1,12 @@
 # Changelog
+
+## **WORK IN PROGRESS**
+
+- New rule PW5115: the adapter class stores its own value in a property of the adapter base
+  class that js-controller sets and reads, such as `this.connected`.
+- New rule PW5116: a `${…}` placeholder in a string in single or double quotes, which is shown as
+  it is instead of the value.
+
 ## 1.1.0 (2026-12-14)
 
 - New rules from the review rounds of December 2026: PW0002 (Node.js minimum of a widget

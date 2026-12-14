@@ -271,6 +271,11 @@ test('no rule fails on missing, invalid or odd files', async t => {
                 },
             },
         }),
+        'odd adapter class and placeholders': adapter({
+            'main.js':
+                "class A extends Adapter<{ a: 1 }> { connected\nthis.connected =\n'${a.'; '${'; \"${x}\".replace(\n",
+            'lib/b.js': "class B extends x.Adapter {}\n'${$}' + '\\${'",
+        }),
     };
     const rules = loadRules();
     assert.ok(rules.length > 0);
