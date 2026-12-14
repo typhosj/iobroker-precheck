@@ -66,8 +66,7 @@ test('with --json in GitHub Actions stdout is pure JSON', () => {
     assert.doesNotThrow(() => JSON.parse(run.stdout));
 });
 
-// Known limit: no rule exists yet, so exit code 1 is covered through the failed official run
-// (no remote can be determined, so no network is used).
+// no remote can be determined, so no network is used
 test('exit code 1 on a failed official run, 0 with --fail-on never', () => {
     const dir = writeFiles(adapter());
     const env = { GITHUB_REPOSITORY: '' };
@@ -75,6 +74,21 @@ test('exit code 1 on a failed official run, 0 with --fail-on never', () => {
     assert.strictEqual(failed.status, 1, failed.stdout + failed.stderr);
     assert.match(failed.stdout, /official checker failed/);
     assert.strictEqual(cli([dir, '--fail-on', 'never'], env).status, 0);
+});
+
+test('exit code follows the severity of rule findings and --fail-on', () => {
+    // PE1002 (error): the PNG icon is an SVG
+    const error = writeFiles(adapter({ 'admin/demo.png': '<svg xmlns="http://www.w3.org/2000/svg"></svg>' }));
+    const run = cli([error, '--no-official']);
+    assert.strictEqual(run.status, 1, run.stdout + run.stderr);
+    assert.match(run.stdout, /\[PE1002\]/);
+    assert.strictEqual(cli([error, '--no-official', '--fail-on', 'never']).status, 0);
+    // PW9001 (warning) alone: 0 by default, 1 with --fail-on warning
+    const warning = writeFiles(adapter({ 'notes.bak': 'x' }));
+    assert.strictEqual(cli([warning, '--no-official']).status, 0);
+    assert.strictEqual(cli([warning, '--no-official', '--fail-on', 'warning']).status, 1);
+    // no findings: 0 even with --fail-on warning
+    assert.strictEqual(cli([writeFiles(adapter()), '--no-official', '--fail-on', 'warning']).status, 0);
 });
 
 test('in GitHub Actions the annotation path is relative to the workspace', () => {
