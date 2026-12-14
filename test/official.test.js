@@ -57,6 +57,41 @@ test('runOfficial parses codes, maps severity by letter and captures console out
     );
 });
 
+test('overlapping runs give the console back, whichever ends last', async () => {
+    const before = Object.fromEntries(['log', 'info', 'warn', 'error', 'debug'].map(m => [m, console[m]]));
+    // a handler that answers when its gate opens, so the order of the ends is under control
+    const gated = text => {
+        let open = /** @param {unknown} [_] */ _ => {};
+        const gate = new Promise(resolve => (open = resolve));
+        const handler = (request, ctx, callback) => {
+            console.warn(text);
+            gate.then(() => callback(null, { body: { result: 'OK', errors: [], warnings: [] } }));
+        };
+        return { handler, open };
+    };
+    for (const order of [
+        ['a', 'b', 'c'],
+        ['c', 'b', 'a'],
+        ['b', 'a', 'c'],
+    ]) {
+        const runs = Object.fromEntries(['a', 'b', 'c'].map(k => [k, gated(k)]));
+        const results = Object.fromEntries(
+            Object.entries(runs).map(([k, r]) => [k, runOfficial({ url: 'u', branch: null, handler: r.handler })]),
+        );
+        for (const k of order) {
+            runs[k].open();
+            await results[k];
+        }
+        for (const m of Object.keys(before)) {
+            assert.strictEqual(console[m], before[m], `${m} after ${order.join('')}`);
+        }
+        // each run saw at least its own output
+        for (const k of ['a', 'b', 'c']) {
+            assert.ok((await results[k]).log.includes(k), k);
+        }
+    }
+});
+
 test('runOfficial passes url, branch and token to the handler', async () => {
     let seen;
     await runOfficial({
