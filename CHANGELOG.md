@@ -1,6 +1,5 @@
 # Changelog
-
-## **WORK IN PROGRESS**
+## 1.0.1 (2026-12-14)
 
 - PW5101 no longer reports adapters without a process of their own (`onlyWWW` or `mode: none`).
 - PW5113 no longer reports singleton adapters, whose only instance is 0.
