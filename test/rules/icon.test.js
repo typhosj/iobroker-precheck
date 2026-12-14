@@ -88,6 +88,29 @@ test('PS1003 reports an unused second icon format', () => {
     assert.deepStrictEqual(check(PS1003, withIcon('other.svg', { 'admin/demo.svg': SVG, 'admin/demo.png': PNG })), []);
 });
 
+test('PS1003 keeps a second icon that another file refers to', () => {
+    const both = { 'admin/demo.svg': SVG, 'admin/demo.png': PNG };
+    const refs = [
+        ['README.md', '![Logo](admin/demo.png)\n'],
+        ['README.md', '<img src="https://raw.githubusercontent.com/x/ioBroker.demo/main/admin/demo.png">'],
+        ['admin/index_m.html', '<img src="demo.png" class="logo">'],
+        ['admin/jsonConfig.json', '{ "logo": { "type": "staticImage", "src": "demo.png" } }'],
+        ['src-admin/App.tsx', "import logo from '../admin/demo.png';"],
+    ];
+    for (const [file, text] of refs) {
+        assert.deepStrictEqual(check(PS1003, withIcon('demo.svg', { ...both, [file]: text })), [], file);
+    }
+    // names that only contain the file name, and files that are not text, do not count
+    const others = [
+        ['README.md', 'see admin/demo.png.bak and mydemo.png and demo.png-old'],
+        ['admin/notes.txt', 'demo.png'],
+        ['README.md', 'admin/DEMO.PNG'],
+    ];
+    for (const [file, text] of others) {
+        assert.strictEqual(check(PS1003, withIcon('demo.svg', { ...both, [file]: text })).length, 1, text);
+    }
+});
+
 test('PE1002 accepts an SVG with a long leading comment and a UTF-16 SVG', () => {
     const long = `<?xml version="1.0"?>\n<!-- ${'x'.repeat(5000)} -->\n<svg xmlns="http://www.w3.org/2000/svg"></svg>`;
     assert.deepStrictEqual(check(PE1002, withIcon('demo.svg', { 'admin/demo.svg': long })), []);
