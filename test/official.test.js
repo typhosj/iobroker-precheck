@@ -152,6 +152,42 @@ test('resolveTarget in GitHub Actions uses the head of a pull request', () => {
     assert.deepStrictEqual(resolveTarget({ dir, env: push }), { url: 'https://github.com/owner/x', branch: 'main' });
 });
 
+test('resolveTarget in GitHub Actions reports a pull request whose fork is gone', () => {
+    const env = event => ({
+        GITHUB_ACTIONS: 'true',
+        GITHUB_REPOSITORY: 'owner/x',
+        GITHUB_REF_NAME: '12/merge',
+        GITHUB_EVENT_PATH: path.join(writeFiles({ 'event.json': event }), 'event.json'),
+    });
+    const gone = [
+        { pull_request: { head: { ref: 'feature', repo: null } } },
+        { pull_request: { head: { ref: 'feature' } } },
+        { pull_request: { head: { ref: 'feature', repo: { full_name: 5 } } } },
+        { pull_request: { head: null } },
+        { pull_request: {} },
+    ];
+    for (const event of gone) {
+        const target = resolveTarget({ dir: '.', env: env(event), branch: 'other' });
+        assert.strictEqual(target.url, null, JSON.stringify(event));
+        assert.match(String(target.problem), /no longer exists/);
+    }
+    // a head without a branch name: the default branch of the head repository
+    assert.deepStrictEqual(
+        resolveTarget({ dir: '.', env: env({ pull_request: { head: { repo: { full_name: 'f/x' } } } }) }),
+        {
+            url: 'https://github.com/f/x',
+            branch: null,
+        },
+    );
+    // an unreadable event or one without pull_request: repository and ref of the run
+    for (const event of ['{ broken', { push: {} }]) {
+        assert.deepStrictEqual(resolveTarget({ dir: '.', env: env(event) }), {
+            url: 'https://github.com/owner/x',
+            branch: '12/merge',
+        });
+    }
+});
+
 test('resolveTarget outside git and Actions finds nothing', () => {
     assert.deepStrictEqual(resolveTarget({ dir: writeFiles({ a: 'b' }), env: {} }), { url: null, branch: null });
 });
