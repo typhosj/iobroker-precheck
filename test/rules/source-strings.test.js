@@ -136,3 +136,26 @@ test('PW5110 accepts environment uses that keep TLS validation on', () => {
         assert.deepStrictEqual(check(PW5110, adapter({ 'main.js': `${line}\n` })), [], line);
     }
 });
+
+test('PW5113 skips singleton adapters: their only instance is 0', () => {
+    const main = "this.setForeignState('demo.0.info.x', 1);\n";
+    const tab = '<script>\n  socket.emit("getState", "demo.0.status");\n</script>\n';
+    const io = { common: { name: 'demo', singleton: true }, native: {} };
+    assert.deepStrictEqual(
+        check(PW5113, adapter({ 'io-package.json': io, 'main.js': main, 'admin/tab.html': tab })),
+        [],
+    );
+});
+
+test('PW5113 still reports adapters that are not singletons, also for look-alike values', () => {
+    const main = "this.setForeignState('demo.0.info.x', 1);\n";
+    // singletonHost allows one instance per host, and the hosts can run different instance numbers
+    for (const common of [{ singleton: false }, { singleton: 'true' }, { singleton: 1 }, { singletonHost: true }]) {
+        const io = { common: { name: 'demo', ...common }, native: {} };
+        assert.strictEqual(
+            check(PW5113, adapter({ 'io-package.json': io, 'main.js': main })).length,
+            1,
+            JSON.stringify(common),
+        );
+    }
+});
