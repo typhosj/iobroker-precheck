@@ -156,3 +156,11 @@ For each removed code: take it out of supersededBy. Then update the list with
 ${changes.join('\n')}`,
     );
 });
+
+test('German word list equals GERMAN_WORDS of RepoChecker lib/M6000_Readme.js', () => {
+    const { UPSTREAM_WORDS } = require('../lib/german.js');
+    const m = /const GERMAN_WORDS = \[([\s\S]*?)\];/.exec(read('lib/M6000_Readme.js'));
+    assert.ok(m, 'GERMAN_WORDS not found in lib/M6000_Readme.js');
+    const upstream = [...m[1].matchAll(/'([^']*)'/g)].map(x => x[1]);
+    assert.deepStrictEqual(UPSTREAM_WORDS, upstream);
+});
