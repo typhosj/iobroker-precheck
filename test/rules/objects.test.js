@@ -31,17 +31,20 @@ test('PW5406 reports writes to foreign system objects', () => {
         "await this.setForeignObjectAsync('system.adapter.admin.0', obj);",
         'this.extendForeignObject(`system.host.${host}`, { common: {} });',
         "await this.setForeignStateAsync('system.adapter.javascript.0.alive', true);",
+        "await this.setForeignObjectAsync('system.adapter.' + other.namespace, obj);",
         '',
     ].join('\n');
     assert.deepStrictEqual(
         check(PW5406, adapter({ 'main.js': main })).map(f => f.line),
-        [1, 2, 3],
+        [1, 2, 3, 4],
     );
 });
 
 test('PW5406 accepts the own instance object, reads and other ids', () => {
     const main = [
         'await this.extendForeignObjectAsync(`system.adapter.${this.namespace}`, { native });',
+        "await this.setForeignObjectAsync('system.adapter.' + this.namespace, obj);",
+        "adapter.extendForeignObject('system.adapter.' + adapter.namespace, { native });",
         "await this.extendForeignObjectAsync('system.adapter.demo.0', { native });",
         "await this.getForeignObjectAsync('system.adapter.admin.0');",
         "await this.setForeignStateAsync('alias.0.light', true);",
