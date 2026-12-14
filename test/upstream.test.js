@@ -29,6 +29,22 @@ test('LANGUAGES equals allowedLanguages of RepoChecker lib/config.js', () => {
     assert.deepStrictEqual(LANGUAGES, JSON.parse(m[1].replace(/'/g, '"')));
 });
 
+test('PW0002 finds getMinimumNodeJsVersion and the required Node.js version of RepoChecker', () => {
+    const { getMinimumNodeJsVersion } = require('@iobroker/repochecker/lib/common.js');
+    assert.strictEqual(typeof getMinimumNodeJsVersion, 'function', 'lib/common.js no longer exports it');
+    assert.strictEqual(getMinimumNodeJsVersion('>=20'), '20.0.0');
+    assert.match(
+        read('lib/M0000_PackageJson.js'),
+        /let requiredNodeVersion = '22';/,
+        'requiredNodeVersion changed: update REQUIRED_MAJOR in lib/rules/PW0002.js',
+    );
+    assert.match(
+        read('lib/config.js'),
+        /context\.cfg\.onlyWWW = !!context\.ioPackageJson\.common\?\.onlyWWW;/,
+        'RepoChecker reads onlyWWW differently: check the condition in lib/rules/PW0002.js',
+    );
+});
+
 test('copied README install checks are unchanged in RepoChecker lib/M6000_Readme.js', () => {
     const text = read('lib/M6000_Readme.js');
     assert.strictEqual(
