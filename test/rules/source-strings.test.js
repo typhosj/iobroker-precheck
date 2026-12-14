@@ -59,6 +59,43 @@ test('PW5113 reports the own instance in source and admin files', () => {
     );
 });
 
+test('PW5113 ignores fallback values after || and ??', () => {
+    const fallbacks = [
+        "const ns = params.get('ns') || 'demo.0';",
+        'const ns = params.get("ns") ?? "demo.0";',
+        'const id = `${ns || `demo.0`}.info`;',
+        "ns ||= 'demo.0';",
+        'ns ??= "demo.0.info";',
+        "const ns = get('ns') ||\n    'demo.0';",
+        "const ns = get('ns') || /* default */ 'demo.0';",
+    ];
+    for (const main of fallbacks) {
+        assert.deepStrictEqual(check(PW5113, adapter({ 'main.js': main })), [], main);
+    }
+    const page = '<script>\n  var ns = q.ns || "demo.0";\n  var x = q.x ?? \'demo.0.a\';\n</script>\n';
+    assert.deepStrictEqual(check(PW5113, adapter({ 'admin/tab.html': page })), []);
+});
+
+test('PW5113 still reports the own instance next to other operators', () => {
+    const reported = [
+        "const ns = 'demo.0' || params.get('ns');",
+        "const ns = a && 'demo.0';",
+        "const ns = a | 'demo.0';",
+        "const ns = a ? 'demo.0' : b;",
+        "const ns = a?.['demo.0'];",
+        "const ns = 'demo.0';",
+        "f(a || b, 'demo.0');",
+    ];
+    for (const main of reported) {
+        assert.strictEqual(check(PW5113, adapter({ 'main.js': main })).length, 1, main);
+    }
+    const page = '<script>\n  var a = q.ns || "x";\n  var ns = "demo.0";\n</script>\n';
+    assert.deepStrictEqual(
+        check(PW5113, adapter({ 'admin/tab.html': page })).map(f => f.line),
+        [3],
+    );
+});
+
 test('PW5113 ignores other adapters, i18n and words.js, and unknown names', () => {
     const main = "const js = 'javascript.0.x';\n";
     assert.deepStrictEqual(check(PW5113, adapter({ 'main.js': main })), []);
