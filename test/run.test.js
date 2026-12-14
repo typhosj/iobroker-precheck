@@ -118,3 +118,42 @@ test('runRules puts every message on one line', () => {
         ],
     );
 });
+
+test('no rule fails on missing, invalid or odd files', () => {
+    const base = adapter();
+    const { 'io-package.json': _omit, ...withoutIoPackage } = base;
+    const ioPackage = common => ({ common, native: {}, instanceObjects: [] });
+    const repos = {
+        'empty folder': {},
+        'no io-package.json': withoutIoPackage,
+        'invalid JSON': adapter({ 'package.json': '{ "name": ', 'io-package.json': '{ common: }' }),
+        'root arrays': adapter({ 'package.json': [], 'io-package.json': [] }),
+        'common is a string': adapter({ 'io-package.json': ioPackage('x') }),
+        'odd values': adapter({
+            'io-package.json': {
+                common: { name: 'demo', icon: 'demo.png', authors: [null, 1, {}], adminTab: { name: 5 } },
+                native: {},
+                instanceObjects: [null, 1],
+            },
+            'admin/jsonConfig.json': { type: 'panel', items: { pollInterval: { type: 'number', attr: 5, max: 'x' } } },
+        }),
+        'broken source and empty files': adapter({
+            'main.js': "'use strict';\nconst x = `unterminated /opt/iobroker ${",
+            'lib/empty.js': '',
+            'admin/demo.png': Buffer.alloc(0),
+            'README.md': '',
+            LICENSE: '',
+        }),
+    };
+    const rules = loadRules();
+    assert.ok(rules.length > 0);
+    for (const [name, files] of Object.entries(repos)) {
+        // loading the folder must not throw either, and a throwing rule shows up as PE9999
+        const findings = runRules(makeRepo(files), rules);
+        assert.deepStrictEqual(
+            findings.filter(f => f.code === 'PE9999'),
+            [],
+            name,
+        );
+    }
+});
