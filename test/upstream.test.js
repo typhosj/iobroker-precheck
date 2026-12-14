@@ -59,6 +59,16 @@ test('copied README install checks are unchanged in RepoChecker lib/M6000_Readme
     );
 });
 
+test('copied role lookup is unchanged in RepoChecker lib/objectStructure.js', () => {
+    const text = read('lib/objectStructure.js');
+    assert.strictEqual(
+        sha(region(text, 'function createRoleRuleMaps(', '    return null;')),
+        '126e45cc41a820d1521d81d2574e714aa13c69b30ee0d6adbd503ed39f4d5266',
+        'createRoleRuleMaps or getRoleRule changed: copy them again into lib/roles.js',
+    );
+    assert.strictEqual(typeof require('@iobroker/repochecker/lib/config_StateRoles.js').STATE_ROLE_RULES, 'object');
+});
+
 // Every issue code of the installed RepoChecker, so that a new official check is noticed and
 // compared with the rules here. Update after review with:
 //   UPDATE_UPSTREAM_CODES=1 node --test test/upstream.test.js
