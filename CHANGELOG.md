@@ -1,6 +1,5 @@
 # Changelog
-
-## **WORK IN PROGRESS**
+## 1.0.0-alpha.0 (2026-12-14)
 
 - First release: the official RepoChecker plus 15 rules for findings that reviewers raise in the
   pull request to the ioBroker repository, as command line tool and GitHub Action.
