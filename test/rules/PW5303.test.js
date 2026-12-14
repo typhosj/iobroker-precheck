@@ -85,3 +85,34 @@ test('PW5303 copes with a missing or unreadable io-package.json', () => {
     const invalid = '{ "common": { "role": "indicator.reachable", } }';
     assert.deepStrictEqual(check(PW5303, adapter({ 'io-package.json': invalid })), []);
 });
+
+test('PW5303 reports the roles struck through in the role lists of stateroles.md', () => {
+    const main = [
+        "const a = { role: 'value.datetime', type: 'number' };",
+        "doAttribute(id, 'ON_DURATION_CFG.timestamp', value, 'value.datetime', 'timestamp');",
+        "const b = { role: 'value.date' };",
+        "const c = { role: 'value.power.consumption', unit: 'Wh' };",
+        "const d = { 'role': 'value.power.production' };",
+        '',
+    ].join('\n');
+    const findings = check(PW5303, adapter({ 'main.js': main }));
+    assert.deepStrictEqual(where(findings), ['main.js:1', 'main.js:2', 'main.js:3', 'main.js:4', 'main.js:5']);
+    assert.match(findings[0].message, /"value\.datetime".*value\.time/);
+    assert.match(findings[3].message, /value\.energy\.consumed/);
+    assert.match(findings[4].message, /value\.energy\.produced/);
+});
+
+test('PW5303 keeps the current neighbours of the struck-through roles', () => {
+    const main = [
+        "const a = { role: 'value.time', type: 'number' };",
+        "const b = { role: 'value.power', unit: 'W' };",
+        "const c = { role: 'value.energy.consumed' };",
+        "const d = { role: 'value.dates' };",
+        "const e = { role: 'value.datetime.local' };",
+        "const f = { role: 'Value.datetime' };",
+        "if (obj.common.role === 'value.datetime') { migrate(); }",
+        "const id = 'value.date' + suffix;",
+        '',
+    ].join('\n');
+    assert.deepStrictEqual(check(PW5303, adapter({ 'main.js': main })), []);
+});
