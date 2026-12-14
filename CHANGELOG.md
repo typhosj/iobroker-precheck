@@ -12,6 +12,8 @@
   PW5406), unused translation keys (PS5602) and README content (PS6002, PS6003).
 - PW5113 no longer reports the own instance assigned as default after a URL parameter failed
   validation.
+- PW5110 no longer reports `rejectUnauthorized: false` in a file that pins the server certificate
+  by its fingerprint.
 
 ## 1.0.1 (2026-12-14)
 

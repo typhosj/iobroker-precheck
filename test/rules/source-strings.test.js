@@ -185,3 +185,46 @@ test('PW5113 still reports an assignment without a URL parameter source', () => 
     const decl = "const ns = 'demo.0';\nconst p = new URLSearchParams(location.search);\n";
     assert.strictEqual(check(PW5113, adapter({ 'main.js': decl })).length, 1);
 });
+
+test('PW5110 accepts rejectUnauthorized: false in a file that pins the certificate fingerprint', () => {
+    const pinned = [
+        'const socket = tls.connect({ ...options, rejectUnauthorized: false });',
+        "socket.once('secureConnect', () => {",
+        '    if (certFingerprint(socket.getPeerCertificate().raw) !== this.fingerprint) socket.destroy();',
+        '});',
+        '',
+    ].join('\n');
+    assert.deepStrictEqual(check(PW5110, adapter({ 'lib/client.js': pinned })), []);
+    const ts =
+        'const s = tls.connect({ rejectUnauthorized: false });\nconst fp = s.getPeerCertificate().fingerprint256;\n';
+    assert.deepStrictEqual(check(PW5110, adapter({ 'main.js': ts })), []);
+});
+
+test('PW5110 still reports without a real pinning check in the same file', () => {
+    const cases = {
+        'certificate read, no fingerprint':
+            'tls.connect({ rejectUnauthorized: false });\nlog(s.getPeerCertificate());\n',
+        'fingerprint only in a comment':
+            '// checks the fingerprint\ntls.connect({ rejectUnauthorized: false });\ns.getPeerCertificate();\n',
+        'fingerprint only in a text':
+            "tls.connect({ rejectUnauthorized: false });\ns.getPeerCertificate(); log('fingerprint');\n",
+        'fingerprint, no certificate read': 'tls.connect({ rejectUnauthorized: false, fingerprint: fp });\n',
+        'getPeerCertificate not called':
+            'tls.connect({ rejectUnauthorized: false });\nconst fingerprint = x.getPeerCertificate;\n',
+    };
+    for (const [name, main] of Object.entries(cases)) {
+        assert.strictEqual(check(PW5110, adapter({ 'main.js': main })).length, 1, name);
+    }
+    // pinning in another file does not cover this one
+    const files = adapter({
+        'main.js': 'https.get(url, { rejectUnauthorized: false });\n',
+        'lib/pin.js': 'const fp = s.getPeerCertificate().fingerprint256;\n',
+    });
+    assert.deepStrictEqual(
+        check(PW5110, files).map(f => f.file),
+        ['main.js'],
+    );
+    // the environment switch turns validation off for the whole process, pinning or not
+    const env = "process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';\nconst fp = s.getPeerCertificate().fingerprint256;\n";
+    assert.strictEqual(check(PW5110, adapter({ 'main.js': env })).length, 1);
+});
