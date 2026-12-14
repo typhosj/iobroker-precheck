@@ -73,6 +73,31 @@ test('markdown escapes table cells and carries the disclaimer', () => {
     assert.match(md, /not an official ioBroker tool/);
 });
 
+test('markdown shows HTML from the repository as text', () => {
+    const md = toMarkdown(
+        result({
+            target: { url: 'u', branch: 'a<b' },
+            gitState: { uncommitted: false, unpushed: null, branch: 'a<b' },
+            official: { version: null, failed: 'bad <b>tag</b>', log: [], findings: [] },
+            findings: [
+                {
+                    code: 'PW5112',
+                    severity: 'warning',
+                    message: "'/opt/iobroker/<!--' &amp; <img src=x>",
+                    file: 'a<.js',
+                },
+            ],
+        }),
+    );
+    assert.doesNotMatch(md, /<!--|<img|<b>|a<b|a<\.js/);
+    assert.match(md, /&lt;!--' &amp;amp; &lt;img src=x&gt;/);
+    assert.match(md, /> Official checker failed: bad &lt;b&gt;tag&lt;\/b&gt;/);
+    assert.match(md, /the local branch a&lt;b has no upstream/);
+    assert.match(md, /\| a&lt;\.js \|/);
+    // the disclaimer is still the last line
+    assert.match(md, /not an official ioBroker tool[^\n]*\n$/);
+});
+
 test('annotations only for rule findings with a file, with path prefix and escaping', () => {
     const out = toAnnotations(result(), 'sub/dir');
     assert.strictEqual(
