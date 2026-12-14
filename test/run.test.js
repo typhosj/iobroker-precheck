@@ -58,6 +58,38 @@ test('a throwing rule becomes PE9999 and does not stop the others', () => {
     assert.match(findings[0].message, /PW0001 failed: boom/);
 });
 
+test('a rule with malformed output becomes PE9999 and does not stop the others', () => {
+    const repo = makeRepo(adapter());
+    const bad = [{}, 'x', 5, [null], [5], [{}], [{ message: 5 }], [{ message: 'ok' }, null]];
+    const findings = runRules(repo, [
+        ...bad.map((result, i) => rule(`PW010${i}`, () => result)),
+        rule('PW0200', () => [{ message: 'still here' }]),
+    ]);
+    assert.deepStrictEqual(
+        findings.map(f => f.code),
+        [...bad.map(() => 'PE9999'), 'PW0200'],
+    );
+    assert.match(findings[0].message, /PW0100 failed: result is not a list/);
+    // a malformed list drops all findings of that rule, not just the bad entry
+    assert.ok(!findings.some(f => f.message === 'ok'));
+});
+
+test('runRules keeps only a string file and a positive whole line', () => {
+    const repo = makeRepo(adapter());
+    const findings = runRules(repo, [
+        rule('PW0001', () => [{ message: 'a', file: 5, line: 0 }]),
+        rule('PW0002', () => [{ message: 'b', file: 'x.js', line: 1.5 }]),
+        rule('PW0003', () => [{ message: 'c', file: 'x.js', line: -1 }]),
+        rule('PW0004', () => [{ message: 'd', file: 'x.js', line: 1 }]),
+    ]);
+    assert.deepStrictEqual(findings, [
+        { code: 'PW0001', severity: 'warning', message: 'a' },
+        { code: 'PW0002', severity: 'warning', message: 'b', file: 'x.js' },
+        { code: 'PW0003', severity: 'warning', message: 'c', file: 'x.js' },
+        { code: 'PW0004', severity: 'warning', message: 'd', file: 'x.js', line: 1 },
+    ]);
+});
+
 test('dropSuperseded silences rules whose official code was reported', () => {
     const rules = [rule('PW0001', () => [], ['E6013']), rule('PW0002', () => [])];
     /** @type {import('../lib/findings.js').Finding[]} */
