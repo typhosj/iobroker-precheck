@@ -41,6 +41,19 @@ test('text shows a failed official run and the git note', () => {
     assert.match(text, /Note: the official checker reads the repository on GitHub/);
 });
 
+test('a checked branch without upstream gets its own note', () => {
+    const noUpstream = { uncommitted: false, unpushed: null, branch: 'main' };
+    const note = /Note: the local branch main has no upstream branch/;
+    assert.match(toText(result({ gitState: noUpstream })), note);
+    assert.match(toMarkdown(result({ gitState: { ...noUpstream, uncommitted: true } })), note);
+    // another branch is checked (--branch, --repo), or detached, or with upstream: no such note
+    assert.doesNotMatch(toText(result({ gitState: { ...noUpstream, branch: 'dev' } })), /Note:/);
+    assert.doesNotMatch(toText(result({ gitState: { ...noUpstream, branch: null } })), /Note:/);
+    assert.doesNotMatch(toText(result({ gitState: { ...noUpstream, unpushed: 0 } })), /Note:/);
+    assert.doesNotMatch(toText(result({ gitState: noUpstream, target: { url: 'u', branch: null } })), /Note:/);
+    assert.doesNotMatch(toText(result({ gitState: noUpstream, official: null })), /Note:/);
+});
+
 test('text without official part and without findings', () => {
     const text = toText(result({ official: null, target: null, gitState: null, findings: [] }));
     assert.doesNotMatch(text, /Official RepoChecker/);

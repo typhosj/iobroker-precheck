@@ -198,16 +198,37 @@ test('resolveTarget and gitState read a local git checkout', { skip: !hasGit }, 
     git('init', '-q', '-b', 'work');
     git('remote', 'add', 'origin', 'git@github.com:me/ioBroker.y.git');
     assert.deepStrictEqual(resolveTarget({ dir, env: {} }), { url: 'https://github.com/me/ioBroker.y', branch: null });
-    assert.deepStrictEqual(gitState(dir), { uncommitted: true, unpushed: null });
+    assert.deepStrictEqual(gitState(dir), { uncommitted: true, unpushed: null, branch: null });
     git('add', '.');
     git('-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '-m', 'init');
     assert.deepStrictEqual(resolveTarget({ dir, env: {} }), {
         url: 'https://github.com/me/ioBroker.y',
         branch: 'work',
     });
-    assert.deepStrictEqual(gitState(dir), { uncommitted: false, unpushed: null });
+    assert.deepStrictEqual(gitState(dir), { uncommitted: false, unpushed: null, branch: 'work' });
     fs.writeFileSync(path.join(dir, 'b.txt'), 'y');
     assert.strictEqual(gitState(dir)?.uncommitted, true);
+});
+
+test('gitState counts unpushed commits and has no branch when detached', { skip: !hasGit }, () => {
+    const remote = writeFiles({});
+    execFileSync('git', ['init', '-q', '--bare'], { cwd: remote });
+    const dir = writeFiles({ 'a.txt': 'x' });
+    const git = (...args) =>
+        execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], {
+            cwd: dir,
+            stdio: 'ignore',
+        });
+    git('init', '-q', '-b', 'work');
+    git('add', '.');
+    git('commit', '-q', '-m', 'one');
+    git('remote', 'add', 'origin', remote);
+    git('push', '-q', '-u', 'origin', 'work');
+    assert.deepStrictEqual(gitState(dir), { uncommitted: false, unpushed: 0, branch: 'work' });
+    git('commit', '-q', '--allow-empty', '-m', 'two');
+    assert.deepStrictEqual(gitState(dir), { uncommitted: false, unpushed: 1, branch: 'work' });
+    git('checkout', '-q', '--detach');
+    assert.deepStrictEqual(gitState(dir), { uncommitted: false, unpushed: null, branch: null });
 });
 
 test('gitState outside git is null', () => {
