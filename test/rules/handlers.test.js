@@ -116,3 +116,25 @@ test('PS5407 lists findings of every file in line order', () => {
         ['main.js:1', 'main.js:2'],
     );
 });
+
+test('PW5403 skips React components of the admin UI', () => {
+    const component =
+        'class Environments extends Component {\n    private readonly onStateChange = (): void => {\n        this.reload();\n    };\n}\n';
+    const files = adapter({
+        'main.js': 'class A { onStateChange(id, state) { if (!state || state.ack) return; this.apply(id); } }\n',
+        'src-admin/src/Environments.tsx': component,
+        'admin/src/Tab.jsx': component,
+    });
+    assert.deepStrictEqual(check(PW5403, files), []);
+});
+
+test('PW5403 is not silenced by an ack read in the admin UI', () => {
+    const files = adapter({
+        'main.js': 'class A {\n    onStateChange(id, state) {\n        this.apply(id, state.val);\n    }\n}\n',
+        'src-admin/src/App.tsx': 'const onChange = (id, state) => { if (state.ack) setValue(state.val); };\n',
+    });
+    assert.deepStrictEqual(
+        check(PW5403, files).map(f => `${f.file}:${f.line}`),
+        ['main.js:2'],
+    );
+});

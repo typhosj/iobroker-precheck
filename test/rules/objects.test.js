@@ -53,3 +53,20 @@ test('PW5406 accepts the own instance object, reads and other ids', () => {
     ].join('\n');
     assert.deepStrictEqual(check(PW5406, adapter({ 'main.js': main })), []);
 });
+
+test('PW5404 skips the admin UI but not adapter code in similar paths', () => {
+    const del = 'await this.socket.delObject(scriptId);\n';
+    const admin = adapter({ 'src-admin/src/App.tsx': del, 'admin/src/Tab.jsx': del });
+    assert.deepStrictEqual(check(PW5404, admin), []);
+    const backend = adapter({
+        'src/main.ts': 'export class Demo {}\n',
+        'src/admin/cleanup.ts': 'await this.delObjectAsync(id);\n',
+        'lib/src-admin/cleanup.js': 'await this.delObjectAsync(id);\n',
+    });
+    assert.deepStrictEqual(
+        check(PW5404, backend)
+            .map(f => f.file)
+            .sort(),
+        ['lib/src-admin/cleanup.js', 'src/admin/cleanup.ts'],
+    );
+});
