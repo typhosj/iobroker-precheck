@@ -66,3 +66,30 @@ test('a subscription mentioned only in a string does not count', () => {
     const main = 'const hint = \'call subscribeStates("*")\';\n';
     assert.strictEqual(check(PW5101, adapter({ 'io-package.json': io([writable]), 'main.js': main })).length, 1);
 });
+
+test('adapters without a process of their own are skipped: onlyWWW or mode none', () => {
+    for (const common of [{ onlyWWW: true }, { mode: 'none' }, { onlyWWW: true, mode: 'none' }]) {
+        const pkg = { ...io([writable]), common: { name: 'demo', ...common } };
+        assert.deepStrictEqual(
+            check(PW5101, adapter({ 'io-package.json': pkg, 'main.js': 'a({ write: true });\n' })),
+            [],
+            JSON.stringify(common),
+        );
+    }
+});
+
+test('adapters with a process are still checked, also for look-alike values', () => {
+    for (const common of [
+        {},
+        { onlyWWW: false },
+        { onlyWWW: 'true' },
+        { onlyWWW: 1 },
+        { mode: 'daemon' },
+        { mode: 'schedule' },
+        { mode: 'None' },
+        { mode: null },
+    ]) {
+        const pkg = { ...io([writable]), common: { name: 'demo', ...common } };
+        assert.strictEqual(check(PW5101, adapter({ 'io-package.json': pkg })).length, 1, JSON.stringify(common));
+    }
+});
