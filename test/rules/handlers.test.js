@@ -87,3 +87,32 @@ test('PS5407 reports handlers that only log', () => {
         "adapter.on('message', obj => { if (obj.command === 'x') this.sendTo(obj.from, obj.command, 1, obj.callback); });\n";
     assert.deepStrictEqual(check(PS5407, adapter({ 'main.js': real })), []);
 });
+
+test('handlers: only the adapter own events count, not those of other emitters', () => {
+    const foreign = "noble.on('stateChange', state => { log(state); });\nws.on('message', d => this.log.debug(d));\n";
+    assert.deepStrictEqual(handlerBodies(tokenize(foreign), 'stateChange'), []);
+    assert.deepStrictEqual(handlerBodies(tokenize(foreign), 'message'), []);
+    assert.deepStrictEqual(check(PS5407, adapter({ 'main.js': foreign })), []);
+    const own =
+        "adapter.on('stateChange', (id, s) => { y(); });\nthis.on('message', o => { z(); });\nthis.adapter.on('objectChange', (id, o) => { w(); });\n";
+    const scan = tokenize(own);
+    assert.strictEqual(handlerBodies(scan, 'stateChange').length, 1);
+    assert.strictEqual(handlerBodies(scan, 'message').length, 1);
+    assert.strictEqual(handlerBodies(scan, 'objectChange').length, 1);
+});
+
+test('PS5407 lists findings of every file in line order', () => {
+    const files = {
+        'main.js': "adapter.on('message', o => {});\nadapter.on('objectChange', (i, o) => {});\n",
+        'lib/a.js': "adapter.on('objectChange', (i, o) => {});\nadapter.on('message', o => {});\n",
+    };
+    const found = check(PS5407, adapter(files)).map(f => `${f.file}:${f.line}`);
+    assert.deepStrictEqual(
+        found.filter(x => x.startsWith('lib/')),
+        ['lib/a.js:1', 'lib/a.js:2'],
+    );
+    assert.deepStrictEqual(
+        found.filter(x => x.startsWith('main')),
+        ['main.js:1', 'main.js:2'],
+    );
+});
