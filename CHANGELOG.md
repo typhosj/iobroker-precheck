@@ -1,6 +1,5 @@
 # Changelog
-
-## **WORK IN PROGRESS**
+## 1.1.0 (2026-12-14)
 
 - New rules from the review rounds of December 2026: PW0002 (Node.js minimum of a widget
   adapter below 22), PW5303 (deprecated state role), PW6004 (documentation outside
