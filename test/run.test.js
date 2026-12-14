@@ -151,7 +151,7 @@ test('runRules puts every message on one line', () => {
     );
 });
 
-test('no rule fails on missing, invalid or odd files', () => {
+test('no rule fails on missing, invalid or odd files', async t => {
     const base = adapter();
     const { 'io-package.json': _omit, ...withoutIoPackage } = base;
     const ioPackage = common => ({ common, native: {}, instanceObjects: [] });
@@ -159,15 +159,39 @@ test('no rule fails on missing, invalid or odd files', () => {
         'empty folder': {},
         'no io-package.json': withoutIoPackage,
         'invalid JSON': adapter({ 'package.json': '{ "name": ', 'io-package.json': '{ common: }' }),
-        'root arrays': adapter({ 'package.json': [], 'io-package.json': [] }),
+        // loadRepo turns array roots into null; the rules then see the same as for invalid JSON
+        'root arrays in package files': adapter({ 'package.json': [], 'io-package.json': [] }),
+        // jsonConfig is parsed by the rules themselves
+        'jsonConfig root array': adapter({ 'admin/jsonConfig.json': [] }),
+        'jsonConfig null': adapter({ 'admin/jsonConfig.json': 'null' }),
+        'jsonConfig number': adapter({ 'admin/jsonConfig.json': '5' }),
         'common is a string': adapter({ 'io-package.json': ioPackage('x') }),
+        'odd package.json values': adapter({
+            'package.json': { name: 5, main: 5, author: { name: 5 }, repository: 5 },
+            'io-package.json': ioPackage({ name: 5, icon: 5, extIcon: 5, titleLang: 'x', authors: 'x' }),
+        }),
         'odd values': adapter({
             'io-package.json': {
-                common: { name: 'demo', icon: 'demo.png', authors: [null, 1, {}], adminTab: { name: 5 } },
+                common: {
+                    name: 'demo',
+                    icon: 'demo.png',
+                    authors: [null, 1, {}, { name: { toString: 1 } }],
+                    adminTab: { name: 5 },
+                },
                 native: {},
-                instanceObjects: [null, 1],
+                instanceObjects: [null, 1, { _id: { toString: 1 }, type: 'state', common: { write: true } }],
             },
-            'admin/jsonConfig.json': { type: 'panel', items: { pollInterval: { type: 'number', attr: 5, max: 'x' } } },
+            'admin/jsonConfig.json': {
+                type: 'panel',
+                items: {
+                    pollInterval: { type: 'number', attr: 5, max: 'x' },
+                    // a unit suffix, so PW5502 gets as far as max
+                    pollIntervalSec: { type: 'number', max: 'x' },
+                    timeoutMs: { type: 'number', max: { a: 1 } },
+                    empty: null,
+                    number: 5,
+                },
+            },
         }),
         'broken source and empty files': adapter({
             'main.js': "'use strict';\nconst x = `unterminated /opt/iobroker ${",
@@ -180,12 +204,14 @@ test('no rule fails on missing, invalid or odd files', () => {
     const rules = loadRules();
     assert.ok(rules.length > 0);
     for (const [name, files] of Object.entries(repos)) {
-        // loading the folder must not throw either, and a throwing rule shows up as PE9999
-        const findings = runRules(makeRepo(files), rules);
-        assert.deepStrictEqual(
-            findings.filter(f => f.code === 'PE9999'),
-            [],
-            name,
-        );
+        // one subtest per case, so a throw while loading names the case; a throwing rule shows up
+        // as PE9999
+        await t.test(name, () => {
+            const findings = runRules(makeRepo(files), rules);
+            assert.deepStrictEqual(
+                findings.filter(f => f.code === 'PE9999'),
+                [],
+            );
+        });
     }
 });
