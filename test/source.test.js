@@ -75,6 +75,46 @@ test('unterminated strings and empty input do not throw', () => {
     );
 });
 
+test('a "/" that is not a regular expression keeps the line count', () => {
+    const lines = src => tokenize(src).strings.map(s => [s.value, s.line]);
+    // JSX closing tags, TypeScript non-null division, division after ++
+    assert.deepStrictEqual(lines("(\n  <div>\n    <p>x</p>\n  </div>\n);\nconst id = 'a.0.b';"), [['a.0.b', 6]]);
+    assert.deepStrictEqual(lines("y = this.config.interval! / 1000;\nconst id = 'a.0.b';"), [['a.0.b', 2]]);
+    assert.deepStrictEqual(lines("y = i++ / n;\nconst id = 'a.0.b';"), [['a.0.b', 2]]);
+    // an escaped line break inside such a "/" ends it, too
+    assert.deepStrictEqual(lines("y = (a) + /x\\\nconst id = 'a.0.b';"), [['a.0.b', 2]]);
+    // a "/" on the last line without a line break
+    assert.deepStrictEqual(lines("x = '1';\n</div>"), [['1', 1]]);
+    // real regular expressions still end at their "/" and flags
+    assert.deepStrictEqual(lines("r = /'a'\\//gi; s = 'b';\nt = 'c';"), [
+        ['b', 1],
+        ['c', 2],
+    ]);
+});
+
+test('a backslash at the end of a line continues a string and counts the line', () => {
+    const lines = src => tokenize(src).strings.map(s => [s.value, s.line]);
+    assert.deepStrictEqual(lines("a = 'one\\\ntwo';\nb = 'x';"), [
+        ['onetwo', 1],
+        ['x', 3],
+    ]);
+    assert.deepStrictEqual(lines('a = "one\\\r\ntwo";\r\nb = \'x\';'), [
+        ['onetwo', 1],
+        ['x', 3],
+    ]);
+    assert.deepStrictEqual(lines("a = `one\\\ntwo`;\nb = 'x';"), [
+        ['onetwo', 1],
+        ['x', 3],
+    ]);
+    assert.deepStrictEqual(lines("a = `one\\\r\ntwo`;\nb = 'x';"), [
+        ['onetwo', 1],
+        ['x', 3],
+    ]);
+    // a backslash as the very last character does not throw
+    assert.deepStrictEqual(lines("a = 'x\\"), [['x', 1]]);
+    assert.deepStrictEqual(lines('a = `x\\'), []);
+});
+
 test('lineAt counts lines from 1', () => {
     assert.strictEqual(lineAt('a\nb\nc', 0), 1);
     assert.strictEqual(lineAt('a\nb\nc', 4), 3);
