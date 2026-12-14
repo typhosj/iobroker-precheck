@@ -1,6 +1,5 @@
 # Changelog
-
-## **WORK IN PROGRESS**
+## 1.2.0 (2026-12-14)
 
 - New rule PW5115: the adapter class stores its own value in a property of the adapter base
   class that js-controller sets and reads, such as `this.connected`.

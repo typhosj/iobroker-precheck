@@ -1,6 +1,6 @@
 {
   "name": "iobroker-precheck",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Unofficial pre-check for ioBroker adapters: the official RepoChecker plus fixed rules for findings reviewers raise in the repository PR.",
   "license": "MIT",
   "author": "typhosj",
