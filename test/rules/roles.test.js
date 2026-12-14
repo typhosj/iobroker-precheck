@@ -46,3 +46,28 @@ test('PW5302 reports type, read and write that contradict the role', () => {
     assert.match(findings[0].message, /type "number".*boolean/);
     assert.match(findings[1].message, /read: true/);
 });
+
+test('PW5301 skips channel, device and folder objects but not states', () => {
+    const main = [
+        "const a = { type: 'channel', common: { role: 'info' } };",
+        "const b = { common: { role: 'thermostat' }, type: 'device' };",
+        "const c = { type: 'folder', role: 'blind' };",
+        "const d = { type: 'state', common: { role: 'info' } };",
+        "const e = { common: { role: 'sensor.heat' } };",
+        '',
+    ].join('\n');
+    assert.deepStrictEqual(
+        check(PW5301, adapter({ 'main.js': main })).map(f => f.line),
+        [4, 5],
+    );
+});
+
+test('loading roles.js and PW0002 does not load RepoChecker internals', () => {
+    const code =
+        "require('./lib/roles.js');require('./lib/rules/PW5303.js');require('./lib/rules/PW0002.js');" +
+        'process.exit(Object.keys(require.cache).some(k => /config_StateRoles|repochecker.lib.common/.test(k)) ? 1 : 0);';
+    const r = require('node:child_process').spawnSync(process.execPath, ['-e', code], {
+        cwd: require('node:path').join(__dirname, '..', '..'),
+    });
+    assert.strictEqual(r.status, 0);
+});
