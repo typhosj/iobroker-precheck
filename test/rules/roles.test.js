@@ -71,3 +71,30 @@ test('loading roles.js and PW0002 does not load RepoChecker internals', () => {
     });
     assert.strictEqual(r.status, 0);
 });
+
+test('PW5302 compares only ioBroker state types, not register or other types', () => {
+    const main = [
+        "const a = { reg: 5000, id: 'code', type: 'U16', role: 'value' };",
+        "const b = { reg: 5003, type: 'S32', factor: 0.1, unit: 'kWh', role: 'value.energy' };",
+        "const c = { role: 'switch', type: 'Number' };",
+        "const d = { role: 'value', type: 'number' };",
+        '',
+    ].join('\n');
+    assert.deepStrictEqual(check(PW5302, adapter({ 'main.js': main })), []);
+});
+
+test('PW5302 still reports state types and flags next to a foreign type', () => {
+    const main = [
+        "const a = { role: 'switch', type: 'json' };",
+        "const b = { role: 'value', type: 'string' };",
+        "const c = { role: 'button', type: 'U16', read: true, write: true };",
+        '',
+    ].join('\n');
+    const findings = check(PW5302, adapter({ 'main.js': main }));
+    assert.deepStrictEqual(
+        findings.map(f => f.line),
+        [1, 2, 3],
+    );
+    assert.doesNotMatch(findings[2].message, /type "U16"/);
+    assert.match(findings[2].message, /read: true/);
+});
