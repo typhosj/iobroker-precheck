@@ -61,6 +61,7 @@ Codes: `PE` error, `PW` warning, `PS` suggestion. The digits follow RepoChecker'
 | PW5111 | Code downloaded or installed at runtime (`git clone`, `pip install`, `curl \| sh`) |
 | PW5112 | Fixed path into the ioBroker installation (`/opt/iobroker`) or `sudo`              |
 | PW5113 | Hardcoded own instance (`<adapter>.0`)                                             |
+| PW5114 | Used resources (ports, serial, Bluetooth) not declared or not registered           |
 | PW5201 | German log message                                                                 |
 | PW5202 | German object name, description or state text                                      |
 | PS5203 | Fixed German locale (`'de-DE'`) for dates and numbers                              |

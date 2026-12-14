@@ -6,6 +6,9 @@
   adapter below 22), PW5303 (deprecated state role), PW6004 (documentation outside
   `doc/<lang>/` or missing in `common.docs`), PW6005 (WORK IN PROGRESS is not the newest changelog
   entry).
+- New rule PW5114: resources such as a server port other than `native.port`, a UDP or serial
+  port, Bluetooth, USB or GPIO without `common.declareUsedResources`, `registerUsedResource`
+  without the flag or without a guard before js-controller 8, and the flag without any registration.
 - New rule PW5204: translated texts in the source and in `instanceObjects` without all 11
   languages, which the object check of the repository reports as error E6001.
 - 17 new rules, all warnings or suggestions: German texts (PW5201, PW5202, PW1101, PS0001,

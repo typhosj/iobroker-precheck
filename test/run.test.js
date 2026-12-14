@@ -242,6 +242,13 @@ test('no rule fails on missing, invalid or odd files', async t => {
                 instanceObjects: [{ _id: 'x', common: { name: { en: 5 }, desc: null, states: [1, 'Gerät aus'] } }],
             },
         }),
+        'odd used resources': adapter({
+            'io-package.json': {
+                common: { name: 'demo', declareUsedResources: true, dependencies: { 'js-controller': 8 } },
+                native: 'port',
+            },
+            'main.js': "http.createServer(h).listen(\nsocket.bind(\nrequire('dgram'); this.registerUsedResource(",
+        }),
         'odd translated texts': adapter({
             'io-package.json': {
                 common: { name: 'demo' },
