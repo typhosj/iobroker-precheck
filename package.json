@@ -45,7 +45,7 @@
     "@alcalzone/release-script": "^5.2.1",
     "@iobroker/eslint-config": "^2.3.4",
     "@tsconfig/node22": "^22.0.8",
-    "@types/node": "^26.6.12",
-    "typescript": "^7.0.2"
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3"
   }
 }

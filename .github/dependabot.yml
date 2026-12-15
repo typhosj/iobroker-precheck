@@ -4,6 +4,13 @@ updates:
       directory: /
       schedule:
           interval: weekly
+      ignore:
+          # typescript-eslint caps its typescript peer range; a major bump breaks npm ci.
+          - dependency-name: typescript
+            update-types: ["version-update:semver-major"]
+          # Types follow the declared engine (Node 22), not the latest Node.
+          - dependency-name: "@types/node"
+            update-types: ["version-update:semver-major"]
     - package-ecosystem: github-actions
       directory: /
       schedule:
